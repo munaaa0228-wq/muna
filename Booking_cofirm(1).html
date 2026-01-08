@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تأكيد موعدك | تجربة تعليمية فريدة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com" defer></script>
+    <!-- FontAwesome 6 -->
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <!-- Google Font: Noto Sans Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    
+    <style>
+        body {
+            font-family: 'Noto Sans Arabic', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #fcfdfe;
+            color: #334155;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 30px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        @keyframes reveal {
+            from { opacity: 0; transform: scale(0.97) translateY(12px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .reveal-item {
+            animation: reveal 0.7s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        /* Requirements: .spinner 加载圈旋转 */
+        .spinner {
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 2.5px solid #fff;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Requirements: @keyframes breathing 按钮呼吸 */
+        @keyframes breathing {
+            0%, 100% { transform: scale(1); box-shadow: 0 10px 25px -5px rgba(37, 211, 102, 0.25); }
+            50% { transform: scale(1.03); box-shadow: 0 15px 35px -5px rgba(37, 211, 102, 0.4); }
+        }
+        .animate-breathing {
+            animation: breathing 2.5s ease-in-out infinite;
+        }
+
+        /* Blue/White breathing variant for App Install button */
+        @keyframes breathing-white {
+            0%, 100% { transform: scale(1); box-shadow: 0 5px 15px rgba(255, 255, 255, 0.3); }
+            50% { transform: scale(1.05); box-shadow: 0 10px 25px rgba(255, 255, 255, 0.5); }
+        }
+        .animate-breathing-white {
+            animation: breathing-white 2.5s ease-in-out infinite;
+        }
+
+        /* Requirements: @keyframes blob-float 背景球浮动 */
+        @keyframes blob-float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(15px, -20px) scale(1.1); }
+            66% { transform: translate(-10px, 15px) scale(0.95); }
+        }
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(50px);
+            z-index: -1;
+            opacity: 0.4;
+            animation: blob-float 10s ease-in-out infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-shine {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.2) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            animation: shine 2.5s infinite linear;
+            pointer-events: none;
+        }
+
+        /* Subtler shine for white buttons */
+        .animate-shine-subtle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(
+                to right,
+                rgba(37, 99, 235, 0) 0%,
+                rgba(37, 99, 235, 0.08) 50%,
+                rgba(37, 99, 235, 0) 100%
+            );
+            animation: shine 2.5s infinite linear;
+            pointer-events: none;
+        }
+
+        .faq-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.3s ease-out;
+        }
+        .faq-item.active .faq-content {
+            grid-template-rows: 1fr;
+        }
+        .faq-content > div {
+            overflow: hidden;
+        }
+
+        .bg-pattern {
+            background-image: radial-gradient(#cbd5e1 0.6px, transparent 0.6px);
+            background-size: 28px 28px;
+        }
+
+        .page-skeleton {
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+    </style>
+</head>
+<body class="bg-pattern min-h-screen flex flex-col justify-start relative">
+    <!-- Decorative Blobs -->
+    <div class="blob w-64 h-64 bg-green-100 top-[-50px] left-[-30px]"></div>
+    <div class="blob w-80 h-80 bg-blue-50 bottom-[-50px] right-[-30px]" style="animation-delay: -5s"></div>
+
+    <div id="root" class="w-full">
+        <div class="page-skeleton">
+            <div class="glass-card rounded-[2rem] p-5 shadow-xl">
+                <div class="flex items-center gap-3" style="display:flex;align-items:center;gap:12px">
+                    <div class="spinner" style="border-top-color:#2563eb"></div>
+                    <div style="font-weight:700;font-size:14px;color:#475569">جارٍ التحميل...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * GLOBAL SCOPE - DEBUG ARCHITECTURE
+         * Core functions and variables are defined at the top level for console debugging.
+         */
+        
+        // Global Variables
+        var currentPageId = "";
+        var notifyStatus = 'idle'; // 'idle', 'loading', 'success'
+        var targetWhatsappUrl = "";
+        var appDownloadUrl = "";
+        var bookInfo = {};
+
+        function getAiPageId() {
+            try {
+                if (window.ai && typeof window.ai === 'object' && window.ai.page_id != null) return window.ai.page_id;
+            } catch (e) {}
+            return currentPageId || "";
+        }
+
+        function track(action, params) {
+            try {
+                window.ai.tracking(action, params || {});
+            } catch (e) {}
+        }
+
+        function loadConfetti() {
+            return new Promise((resolve) => {
+                try {
+                    if (typeof window.confetti === 'function') return resolve(true);
+                    if (document.getElementById('confetti-lib')) return resolve(false);
+                    var s = document.createElement('script');
+                    s.id = 'confetti-lib';
+                    s.src = 'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js';
+                    s.async = true;
+                    s.onload = function() { resolve(true); };
+                    s.onerror = function() { resolve(false); };
+                    document.head.appendChild(s);
+                } catch (e) {
+                    resolve(false);
+                }
+            });
+        }
+
+        // 2. Date Formatting (ar-u-nu-latn)
+        function formatBookingTime(dateStr) {
+            try {
+                const d = new Date(dateStr);
+                return new Intl.DateTimeFormat('ar-u-nu-latn', { 
+                    weekday: 'long', 
+                    day: 'numeric', 
+                    month: 'long',
+                    year: 'numeric'
+                }).format(d);
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        function safeObject(value) {
+            if (!value) return null;
+            if (typeof value === 'object') return value;
+            if (typeof value === 'string') {
+                try {
+                    var parsed = JSON.parse(value);
+                    if (parsed && typeof parsed === 'object') return parsed;
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        // 3. Bind Data to Global State
+        function bindData(data) {
+            if (!data || typeof data !== 'object') return;
+            currentPageId = data.page_id || "";
+            var book = safeObject(data.book_info || data.bookInfo);
+            bookInfo = book || {};
+            var userInfo = safeObject(data.user_info || data.userInfo) || {};
+            targetWhatsappUrl = userInfo.whatsapp_reply || "";
+            appDownloadUrl = userInfo.app_down_url || "";
+        }
+
+        function resolveAIData() {
+            try {
+                if (typeof window === 'undefined') return null;
+                if (!window.ai) return null;
+                if (typeof window.ai === 'object') return window.ai;
+                if (typeof window.ai === 'string') {
+                    var parsed = safeObject(window.ai);
+                    if (parsed) {
+                        window.ai = parsed;
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        // 4. Data Initialization
+        function initData() {
+            const mockData = {
+                page_id: "mock_page_id_12345",
+                book_info: { course_date: "2025-06-12" },
+                user_info: { whatsapp_reply: "https://wa.me/123456789", app_down_url: "https://apps.apple.com" }
+            };
+            
+            const data = resolveAIData() || mockData;
+            try {
+                bindData(data);
+            } catch (e) {
+                bindData(mockData);
+            }
+            renderNotifyApp();
+            track('PG_AI_BOOKING_CONFIRM_VIEW', { ai_page_id: getAiPageId() });
+        }
+
+        // 5. Handle Notification Flow
+        function handleNotify() {
+            if (notifyStatus !== 'idle') return;
+
+            notifyStatus = 'loading';
+            track('CK_AI_BOOKING_CONFIRM_SEND_NOTIFICATION_BUTTON', { ai_page_id: getAiPageId() });
+            renderNotifyApp();
+
+            // Simulate loading state
+            setTimeout(() => {
+                notifyStatus = 'success';
+                renderNotifyApp();
+                
+                // Visual Celebration
+                loadConfetti().then(() => {
+                    try {
+                        if (typeof window.confetti === 'function') {
+                            window.confetti({
+                                particleCount: 150,
+                                spread: 70,
+                                origin: { y: 0.6 }
+                            });
+                        }
+                    } catch (e) {}
+                });
+
+                // Delay 1s before redirect
+                setTimeout(() => {
+                    if (targetWhatsappUrl) {
+                        window.location.href = targetWhatsappUrl;
+                    }
+                }, 1000);
+            }, 1800);
+        }
+
+        // 6. UI Rendering Engine
+        function renderNotifyApp() {
+            const root = document.getElementById('root');
+            if (!root) return;
+
+            const primaryGreen = "green-500";
+            const themeBlue = "blue-600";
+            const courseDate = bookInfo.course_date || bookInfo.courseDate || "";
+
+            root.innerHTML = `
+                <div class="max-w-[420px] mx-auto flex flex-col px-5 pt-4 pb-10 gap-4">
+                    
+                    <!-- 1. Header & Appointment Summary -->
+                    <div class="glass-card rounded-[2rem] p-4 reveal-item shadow-xl">
+                        <div class="text-center mb-3">
+                            <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-green-50 text-${primaryGreen} rounded-full text-[13px] font-bold border border-green-100/50">
+                                <i class="fa-solid fa-circle-check text-[12px]"></i>
+                                تم تأكيد الحجز
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4 mb-3.5 border-t border-slate-100/60 pt-4">
+                            <div class="w-11 h-11 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 shrink-0 shadow-lg shadow-blue-600/5 border border-blue-100/60">
+                                <i class="fa-solid fa-calendar-check text-xl"></i>
+                            </div>
+                            <div class="flex-1">
+                                <span class="text-[11px] uppercase font-extrabold text-black block leading-none mb-1.5 tracking-wider">موعد الحصة</span>
+                                <h2 class="text-[17px] font-extrabold text-slate-800 leading-tight">${courseDate ? formatBookingTime(courseDate) : '--'}</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Hub (Status + Connection) -->
+                    <div class="reveal-item" style="animation-delay: 0.1s">
+                        <div class="bg-white rounded-[2rem] p-5 shadow-xl shadow-slate-200/30 border border-slate-50 text-center relative overflow-hidden">
+                            
+                            <div class="relative z-10 mb-6">
+                                <div class="inline-flex items-center gap-2 text-white text-[10px] font-bold bg-blue-500 px-3.5 py-1 rounded-full shadow-md">
+                                    <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+                                    اتصال مباشر
+                                </div>
+                            </div>
+
+                            ${notifyStatus !== 'success' ? `
+                            <div class="text-right space-y-3 mb-6 px-1">
+                                <div class="flex items-center gap-3.5 text-[13px] text-slate-600 font-bold">
+                                    <i class="fa-solid fa-bell text-${themeBlue} text-[11px] bg-blue-50 w-7 h-7 flex items-center justify-center rounded-lg"></i>
+                                    <span>مواد التحضير قبل الدرس</span>
+                                </div>
+                                <div class="flex items-center gap-3.5 text-[13px] text-slate-600 font-bold">
+                                    <i class="fa-solid fa-file-invoice text-${themeBlue} text-[11px] bg-blue-50 w-7 h-7 flex items-center justify-center rounded-lg"></i>
+                                    <span>تذكير بموعد الدرس</span>
+                                </div>
+                                <div class="flex items-center gap-3.5 text-[13px] text-slate-600 font-bold">
+                                    <i class="fa-solid fa-headset text-${themeBlue} text-[11px] bg-blue-50 w-7 h-7 flex items-center justify-center rounded-lg"></i>
+                                    <span>تقرير ذكي بعد الدرس</span>
+                                </div>
+                                <div class="flex items-center gap-3.5 text-[13px] text-slate-600 font-bold">
+                                    <i class="fa-solid fa-user-group text-${themeBlue} text-[11px] bg-blue-50 w-7 h-7 flex items-center justify-center rounded-lg"></i>
+                                    <span>متابعة بعد الدرس واحد لواحد</span>
+                                </div>
+                            </div>
+                            ` : ''}
+
+                            <!-- CTA Button -->
+                            <button id="notify-btn" class="group relative w-full h-14 rounded-xl font-black transition-all overflow-hidden flex items-center justify-center gap-3
+                                ${notifyStatus === 'idle' ? 'bg-[#25D366] text-white animate-breathing' : 
+                                  notifyStatus === 'loading' ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 
+                                  'bg-green-50 text-[#25D366] border-2 border-[#25D366]'}">
+                                
+                                ${notifyStatus === 'idle' ? '<div class="animate-shine"></div>' : ''}
+                                
+                                ${notifyStatus === 'idle' ? `
+                                    <span>استلم مواد التحضير</span>
+                                    <i class="fa-brands fa-whatsapp text-2xl group-hover:scale-110 transition-transform"></i>
+                                ` : notifyStatus === 'loading' ? `
+                                    <div class="spinner"></div>
+                                    <span>جارِ إرسال الإشعار...</span>
+                                ` : `
+                                    <i class="fa-solid fa-circle-check text-xl"></i>
+                                    <span>تم التجهيز! سيتم تحويلك الآن.</span>
+                                `}
+                            </button>
+
+                            <p class="text-black text-[11px] mt-4 font-extrabold tracking-wide">
+                                ${notifyStatus === 'success' ? 'تم التجهيز بنجاح! سيتم تحويلك إلى واتساب...' : 'سيتم توجيهك إلى واتساب لاستلام مواد التحضير.'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 3. App Banner -->
+                    <div class="reveal-item" style="animation-delay: 0.2s">
+                        <div class="bg-white rounded-[1.8rem] p-4 flex items-center justify-between shadow-xl shadow-blue-600/10 border border-slate-100/80">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 bg-blue-100/70 rounded-xl flex items-center justify-center text-blue-600">
+                                    <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h5 class="text-[14px] font-black text-slate-800 leading-none mb-1">تطبيق الأكاديمية</h5>
+                                    <p class="text-[11px] text-slate-600 italic font-medium">تعلم متكامل في جيبك</p>
+                                </div>
+                            </div>
+                            <!-- Install Button with Synchronized Animation -->
+                            <button id="download-btn" class="group relative px-5 py-2.5 bg-blue-500 text-white rounded-lg text-[12px] font-black active:scale-90 transition-all shadow-md animate-breathing-white overflow-hidden border border-blue-600/40">
+                                <div class="animate-shine-subtle"></div>
+                                <span class="relative z-10">تثبيت</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. FAQ -->
+                    <div class="space-y-3 reveal-item" style="animation-delay: 0.3s">
+                        <div class="flex items-center justify-between px-2">
+                            <h4 class="text-[11px] font-black text-black uppercase tracking-widest">الأسئلة الشائعة</h4>
+                            <div class="h-[1px] flex-1 bg-slate-200/50 mr-4"></div>
+                        </div>
+                        
+                        <div class="faq-item glass-card rounded-2xl px-4 py-4 cursor-pointer hover:bg-white transition-colors" data-faq="1">
+                            <div class="flex justify-between items-center">
+                                <h4 class="text-[14px] font-extrabold text-slate-800">هل الدرس التجريبي مجاني حقا؟</h4>
+                                <i class="fa-solid fa-plus text-[10px] text-slate-400 transition-all duration-300"></i>
+                            </div>
+                            <div class="faq-content">
+                                <div><p class="text-[12px] text-slate-600 pt-3 leading-relaxed font-bold">نعم، الدرس التجريبي مجاني بالكامل بدون أي التزامات مسبقة، هدفنا هو التأكد من رضاك التام.</p></div>
+                            </div>
+                        </div>
+
+                        <div class="faq-item glass-card rounded-2xl px-4 py-4 cursor-pointer hover:bg-white transition-colors" data-faq="2">
+                            <div class="flex justify-between items-center">
+                                <h4 class="text-[14px] font-extrabold text-slate-800">ما هي الخطوات بعد الدرس؟</h4>
+                                <i class="fa-solid fa-plus text-[10px] text-slate-400 transition-all duration-300"></i>
+                            </div>
+                            <div class="faq-content">
+                                <div><p class="text-[12px] text-slate-600 pt-3 leading-relaxed font-bold">سنقوم بمشاركة تقرير أداء الطالب معك فوراً واقتراح المسار التعليمي الأمثل لمستواه.</p></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            `;
+
+            // Bind primary action button
+            const notifyBtn = document.getElementById('notify-btn');
+            if (notifyBtn) {
+                notifyBtn.onclick = handleNotify;
+            }
+
+            const downloadBtn = document.getElementById('download-btn');
+            if (downloadBtn) {
+                downloadBtn.onclick = function() {
+                    track('CK_AI_DOWNLOADING_BUTTON', { ai_page_id: getAiPageId() });
+                    if (appDownloadUrl) {
+                        window.location.href = appDownloadUrl;
+                    }
+                };
+            }
+
+            try {
+                var faqItems = root.querySelectorAll('.faq-item[data-faq]');
+                for (var i = 0; i < faqItems.length; i++) {
+                    faqItems[i].onclick = function() {
+                        var willOpen = !this.classList.contains('active');
+                        this.classList.toggle('active');
+                        if (willOpen) {
+                            var faqId = this.getAttribute('data-faq');
+                            track(
+                                faqId === '1' ? 'CK_AI_QUESTION1_BUTTON' : 'CK_AI_QUESTION2_BUTTON',
+                                { ai_page_id: getAiPageId() }
+                            );
+                        }
+                    };
+                }
+            } catch (e) {}
+        }
+
+        // Initialize App on DOM Content Loaded
+        (function boot() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initData);
+                return;
+            }
+            initData();
+        })();
+    </script>
+</body>
+</html>
