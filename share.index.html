@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CC Data Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f7;
+            min-height: 100vh;
+            color: #1d1d1f;
+        }
+
+        .header {
+            background: white;
+            color: #1d1d1f;
+            padding: 24px 20px;
+            text-align: left;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
+            border-bottom: 1px solid #e5e5e7;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            color: #1d1d1f;
+        }
+
+        .header p {
+            margin-top: 6px;
+            opacity: 0.7;
+            font-size: 14px;
+            color: #6e6e73;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 20px;
+            background: #fff;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 8px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            border: 1px solid #dadce0;
+        }
+
+        .upload-area {
+            border: 2px dashed #dadce0;
+            border-radius: 8px;
+            padding: 50px 40px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-area:hover {
+            border-color: #1a73e8;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragging {
+            border-color: #1a73e8;
+            background: #e6f0ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .upload-text {
+            color: #202124;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .upload-hint {
+            color: #5f6368;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: #0071e3;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            background: #0077ed;
+            box-shadow: 0 4px 8px rgba(0, 113, 227, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e8e8e8;
+            border-top: 4px solid #1a73e8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 0;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e5e5e7;
+            background: white;
+            padding-left: 20px;
+        }
+
+        .tab {
+            padding: 16px 24px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6e6e73;
+            transition: all 0.2s;
+            box-shadow: none;
+            border-bottom: 2px solid transparent;
+            position: relative;
+            bottom: -1px;
+        }
+
+        .tab:hover {
+            color: #1d1d1f;
+            background: #f5f5f7;
+        }
+
+        .tab.active {
+            background: transparent;
+            color: #0071e3;
+            border-bottom-color: #0071e3;
+        }
+
+        .tab-badge {
+            background: rgba(0, 113, 227, 0.1);
+            color: #0071e3;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        .tab.active .tab-badge {
+            background: rgba(0, 113, 227, 0.15);
+        }
+
+        .data-section {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e5e5e7;
+            margin-top: 20px;
+        }
+
+        .data-section.active {
+            display: block;
+        }
+
+        .data-header {
+            background: #f5f5f7;
+            padding: 16px 20px;
+            border-bottom: 1px solid #e5e5e7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .data-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+
+        .data-info {
+            font-size: 12px;
+            color: #86868b;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e8e8e8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            background: white;
+            table-layout: auto;
+        }
+
+        table th:first-child,
+        table td:first-child {
+            width: 50px;
+            text-align: center;
+        }
+
+        table th,
+        table td {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 300px;
+        }
+
+        table td:hover {
+            overflow: visible;
+            white-space: normal;
+            word-break: break-word;
+            position: relative;
+            z-index: 1;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        th {
+            background: #f5f5f7;
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #1d1d1f;
+            border-bottom: 1px solid #e5e5e7;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            line-height: 1.4;
+            font-size: 12px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f5f5f7;
+            color: #1d1d1f;
+            vertical-align: middle;
+        }
+
+        tr {
+            transition: background-color 0.15s ease;
+        }
+
+        tr:hover {
+            background: #f9f9fb;
+        }
+
+        tr:last-child td {
+            border-bottom: 1px solid #e5e5e7;
+        }
+
+        .num-int {
+            text-align: right;
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .num-float {
+            text-align: right;
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 12px;
+            color: #1a73e8;
+        }
+
+        .num-percent {
+            text-align: right;
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 12px;
+            color: #137333;
+            font-weight: 500;
+        }
+
+        .cell-error {
+            color: #d33b27;
+            font-style: italic;
+        }
+
+        .cell-empty {
+            color: #dadce0;
+        }
+
+        .file-info {
+            background: #e6f4ea;
+            border-radius: 4px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-left: 4px solid #34a853;
+        }
+
+        .file-info-icon {
+            font-size: 20px;
+        }
+
+        .file-info-text {
+            flex: 1;
+        }
+
+        .file-info-name {
+            font-weight: 500;
+            color: #137333;
+            font-size: 14px;
+        }
+
+        .file-info-sheets {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 3px;
+        }
+
+        .error-message {
+            background: #fce5cd;
+            color: #5f2c04;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid #d33b27;
+            font-size: 13px;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .dashboard {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .dashboard.active {
+            display: block;
+        }
+
+        .dashboard-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 15px;
+            margin-top: 20px;
+        }
+
+        .dashboard-subtitle {
+            font-size: 15px;
+            font-weight: 600;
+            color: #86868b;
+            margin-top: 15px;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-table {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e5e5e7;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .dashboard-table th {
+            background: #f5f5f7;
+            color: #1d1d1f;
+            padding: 12px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .dashboard-table td {
+            padding: 12px;
+            text-align: center;
+            font-size: 14px;
+            border-bottom: 1px solid #f5f5f7;
+        }
+
+        .dashboard-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .dashboard-table tr:hover {
+            background: #f9f9fb;
+        }
+
+        .report-section {
+            background: white;
+            padding: 24px;
+            margin: 0;
+            border-bottom: 1px solid #e5e5e7;
+        }
+
+        .report-section:last-child {
+            border-bottom: none;
+        }
+
+        .kpi-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin: 0;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e5e5e7;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            transition: all 0.2s;
+        }
+
+        .kpi-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border-color: #d2d2d7;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: #86868b;
+            font-weight: 500;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1d1d1f;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+            line-height: 1.1;
+            margin-bottom: 8px;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: #86868b;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .kpi-sub-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .kpi-sub-label {
+            color: #86868b;
+        }
+
+        .kpi-sub-value {
+            font-weight: 600;
+            color: #1d1d1f;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+        }
+
+        .kpi-value.positive {
+            color: #28a745;
+        }
+
+        .kpi-value.medium {
+            color: #f5a623;
+        }
+
+        .kpi-value.neutral {
+            color: #0071e3;
+        }
+
+        .kpi-value.negative {
+            color: #e94b3c;
+        }
+
+        .funnel-chart-container {
+            padding: 0;
+        }
+
+        .chart-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 16px;
+            padding: 0;
+        }
+
+        .funnel-chart {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .target-table-container {
+            padding: 0;
+        }
+
+        .target-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .target-table thead {
+            background: #f5f5f7;
+        }
+
+        .target-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #1d1d1f;
+            border-bottom: 1px solid #e5e5e7;
+            font-size: 12px;
+        }
+
+        .target-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        .target-table tr:last-child td {
+            border-bottom: 1px solid #e5e5e7;
+        }
+
+        .target-table .metric-name {
+            font-weight: 500;
+            text-align: left;
+        }
+
+        .target-table .metric-value {
+            text-align: right;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .target-table .achievement-rate {
+            text-align: right;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .target-table .achievement-rate.high {
+            color: #28a745;
+        }
+
+        .target-table .achievement-rate.medium {
+            color: #f5a623;
+        }
+
+        .target-table .achievement-rate.low {
+            color: #e94b3c;
+        }
+
+        .collapse-toggle {
+            cursor: pointer;
+            user-select: none;
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+
+        .collapse-toggle.expanded {
+            transform: rotate(90deg);
+        }
+
+        .country-row {
+            background-color: #e8f0fe !important;
+            font-weight: 600;
+        }
+
+        .country-row:hover {
+            background-color: #d2e3fc !important;
+        }
+
+        .team-row {
+            background-color: #f5f5f5;
+        }
+
+        .team-row:hover {
+            background-color: #eeeeee;
+        }
+
+        .cc-row {
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .upload-section {
+                padding: 20px;
+            }
+
+            .upload-area {
+                padding: 30px 20px;
+            }
+
+            th, td {
+                padding: 8px 6px;
+                font-size: 12px;
+            }
+
+            .kpi-cards {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+                gap: 12px;
+            }
+
+            .kpi-value {
+                font-size: 20px;
+            }
+        }
+    
+        /* 隐藏上传和操作按钮 */
+        #uploadSection { display: none !important; }
+        .file-info { display: none !important; }
+        </style>
+</head>
+<body>
+    <div class="header">
+        <h1>CC Data Viewer</h1>
+        <p>Upload Excel files to view NonFunnel and Funnel data</p>
+    </div>
+
+    <div class="container">
+        <!-- Upload Section -->
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📊</div>
+                <div class="upload-text">Click or drag to upload Excel file</div>
+                <div class="upload-hint">Supports .xlsx format, must include NonFunnel and Funnel sheets</div>
+                <input type="file" id="fileInput" accept=".xlsx,.xls">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Parsing data...</div>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage"></div>
+
+        <!-- File Info -->
+        <div class="file-info" id="fileInfo" style="display: none;">
+            <div class="file-info-icon">✅</div>
+            <div class="file-info-text">
+                <div class="file-info-name" id="fileName"></div>
+                <div class="file-info-sheets" id="fileSheets"></div>
+            </div>
+            <button class="btn" onclick="exportShare()" style="background: #34a853; margin-right: 10px;">📥 Export Share Page</button>
+            <button class="btn" onclick="showFeishuDialog()" style="background: #00b96b; margin-right: 10px;">📤 Send to Feishu</button>
+            <button class="btn" onclick="resetUpload()">Upload Again</button>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="dashboard" id="dashboard">
+            <div class="dashboard-title">📊 Dashboard</div>
+
+            <!-- Summary Table -->
+            <div class="dashboard-table">
+                <table id="summaryTable">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Region</th>
+                            <th colspan="2">BM Total Amount</th>
+                            <th colspan="2">Cash (USD)</th>
+                            <th colspan="2">Sales Achievement Rate</th>
+                            <th colspan="2">Remaining to Complete</th>
+                        </tr>
+                        <tr>
+                            <th>Market</th>
+                            <th>Ref</th>
+                            <th>Market</th>
+                            <th>Ref</th>
+                            <th>Market</th>
+                            <th>Ref</th>
+                            <th>Market</th>
+                            <th>Ref</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Team Analysis -->
+            <div class="dashboard-title" style="margin-top: 30px;">📋 Team Analysis</div>
+            <div class="dashboard-table">
+                <table id="teamGroupsTable">
+                    <thead>
+                        <tr>
+                            <th>Region</th>
+                            <th>Team Name</th>
+                            <th>Cash (NonFunnel L)</th>
+                            <th>Per CC Ach. (NonFunnel L / Headcount)</th>
+                            <th>Market Per CC Leads (Funnel C / Headcount)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teamGroupsTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Top CC Ranking -->
+            <div class="dashboard-title" style="margin-top: 30px;">🏆 Top CC Ranking</div>
+
+            <!-- Jordan Top CC -->
+            <div class="dashboard-subtitle" style="margin-top: 15px; font-size: 15px; font-weight: 600; color: #5f6368;">Jordan (JO)</div>
+            <div class="dashboard-table" style="margin-top: 10px;">
+                <table id="topCcJordanTable">
+                    <thead id="topCcJordanHead"></thead>
+                    <tbody id="topCcJordanBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Egypt Top CC -->
+            <div class="dashboard-subtitle" style="margin-top: 20px; font-size: 15px; font-weight: 600; color: #5f6368;">Egypt (EG)</div>
+            <div class="dashboard-table" style="margin-top: 10px;">
+                <table id="topCcEgyptTable">
+                    <thead id="topCcEgyptHead"></thead>
+                    <tbody id="topCcEgyptBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Payment by Identity and Group -->
+            <div class="dashboard-title" style="margin-top: 30px;">💰 Payment by Identity and Group</div>
+            <div class="dashboard-table">
+                <table id="paymentIdentityTable">
+                    <thead id="paymentIdentityHead"></thead>
+                    <tbody id="paymentIdentityBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Detail Data Tabs -->
+        <div class="dashboard-title" style="margin-top: 20px;">📄 Detail Data</div>
+        <div class="tabs" id="tabs" style="display: none;">
+            <button class="tab active" data-tab="nonfunnel">
+                NonFunnel
+                <span class="tab-badge" id="nonfunnelCount">0</span>
+            </button>
+            <button class="tab" data-tab="funnel">
+                Funnel
+                <span class="tab-badge" id="funnelCount">0</span>
+            </button>
+        </div>
+
+        <!-- NonFunnel Data -->
+        <div class="data-section active" id="nonfunnelSection">
+            <div class="data-header">
+                <div class="data-title">NonFunnel Data</div>
+                <div class="data-info" id="nonfunnelInfo"></div>
+            </div>
+
+            <div class="table-container">
+                <table id="nonfunnelTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Funnel Data -->
+        <div class="data-section" id="funnelSection">
+            <div class="data-header">
+                <div class="data-title">Funnel Data</div>
+                <div class="data-info" id="funnelInfo"></div>
+            </div>
+
+            <div class="table-container">
+                <table id="funnelTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 自动加载的数据
+        const PRELOADED_DATA = {"success": true, "filename": "FEB Target 2026(3).xlsx", "all_sheets": ["历史存档", "Adult Target", "NonFunnel", "透视", "Funnel", "透视 2", "mkt", "小组", "KSA-Sales data -Bayan", "Sheet1", "to CCs", "关单周期结果 (2)", "关单周期结果", "关单周期", "Top CC", "leads data", "Sheet6", "paid data", "重激活 12th", "付费分身份和组", "Sheet5", "Sheet3", "Sheet2", "Sheet4", "SS底层数据CRM", "3月CC个人数据存档"], "nonfunnel": {"sheet_name": "NonFunnel", "total_rows": 160, "columns": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"], "rows": [{"_row": 1, "A": " Jordan - NonFunnel - February 10th"}, {"_row": 2, "A": "MEAdult-JOCC01小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "Agressive Target", "P": " MTD Agressive Target Ach.", "Q": "REF Paids", "R": "MTD REF Cash", "S": "REF Cash Target", "T": "REF Target Ach%", "U": "Yesterday mtd BM", "V": "Today   mtd BM "}, {"_row": 3, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "基础标", "O": "挑战标", "P": "实际标达成率", "Q": "转介绍付费        ", "R": "转介绍金额   ", "S": "转介绍业绩标", "T": "转介绍单表完成率", "U": "截止昨天BM", "V": "截止今天BM"}, {"_row": 4, "A": 1, "B": "JOCC-mustafa03", "C": 94, "D": 168, "E": 1.78723404255319, "F": 52, "G": 0.30952380952381, "H": 4, "I": 0.0769230769230769, "J": 0.0425531914893617, "K": 686, "L": 2744, "M": 9780, "N": 0.280572597137014, "O": 0, "P": 0, "Q": 2, "R": 1112, "S": 1467, "T": 0.758009543285617, "U": 0.42, "V": 0.46}, {"_row": 5, "A": 2, "B": "JOCC-HusamNaser", "C": 120, "D": 158, "E": 1.31666666666667, "F": 49, "G": 0.310126582278481, "H": 8, "I": 0.163265306122449, "J": 0.0666666666666667, "K": 1093, "L": 8744, "M": 13690, "N": 0.638714390065741, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 2054, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 6, "A": 3, "B": "JOCC-DuhaAbu-Ayyad", "C": 83, "D": 122, "E": 1.46987951807229, "F": 39, "G": 0.319672131147541, "H": 8, "I": 0.205128205128205, "J": 0.0963855421686747, "K": 917, "L": 7336, "M": 11590, "N": 0.632959447799827, "O": 0, "P": 0, "Q": 3, "R": 2164, "S": 1739, "T": 1.24439332949971, "U": 0.42, "V": 0.46}, {"_row": 7, "A": 4, "B": "JOCC-SHATNAWILANA", "C": 63, "D": 63, "E": 1, "F": 23, "G": 0.365079365079365, "H": 7, "I": 0.304347826086957, "J": 0.111111111111111, "K": 697.714285714286, "L": 4884, "M": 9890, "N": 0.493832153690597, "O": 0, "P": 0, "Q": 1, "R": 556, "S": 1484, "T": 0.37466307277628, "U": 0.42, "V": 0.46}, {"_row": 8, "A": 5, "B": "JOCC-Moslehjodeh", "C": 81, "D": 89, "E": 1.09876543209877, "F": 23, "G": 0.258426966292135, "H": 4, "I": 0.173913043478261, "J": 0.0493827160493827, "K": 680, "L": 2720, "M": 10890, "N": 0.249770431588613, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1634, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 9, "A": 6, "B": "JOCC-HAMDANABDALLAH", "C": 68, "D": 71, "E": 1.04411764705882, "F": 17, "G": 0.23943661971831, "H": 1, "I": 0.0588235294117647, "J": 0.0147058823529412, "K": 804, "L": 804, "M": 9550, "N": 0.0841884816753927, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1433, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 10, "A": 7, "B": "JOCC-shutnawylaila", "C": 19, "D": 17, "E": 0.894736842105263, "F": 6, "G": 0.352941176470588, "H": 1, "I": 0.166666666666667, "J": 0.0526315789473684, "K": 1076, "L": 1076, "M": 7960, "N": 0.135175879396985, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1194, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 11, "A": 8, "B": "JOCC-alsoooithaer", "C": 22, "D": 20, "E": 0.909090909090909, "F": 4, "G": 0.2, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 7910, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1187, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 12, "B": "MEAdult-JOCC01小组", "C": 550, "D": 708, "E": 1.28727272727273, "F": 213, "G": 0.300847457627119, "H": 33, "I": 0.154929577464789, "J": 0.06, "K": 857.818181818182, "L": 28308, "M": 81260, "N": 0.34836327836574, "O": 0, "P": 0, "Q": 6, "R": 3832, "S": 12192, "T": 0.314304461942257, "U": 0.42, "V": 0.46, "W": 10, "X": 106155}, {"_row": 13, "A": "MEAdult-JOCC02小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "Agressive Target", "P": " MTD Agressive Target Ach.", "Q": "REF Paids", "R": "MTD REF Cash", "S": "REF Cash Target", "T": "REF Target Ach%", "U": "Yesterday mtd BM", "V": "Today   mtd BM "}, {"_row": 14, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "基础标", "O": "挑战标", "P": "实际标达成率", "Q": "转介绍付费        ", "R": "转介绍金额   ", "S": "转介绍业绩标", "T": "转介绍单表完成率", "U": "截止昨天BM", "V": "截止今天BM"}, {"_row": 15, "A": 1, "B": "JOCC-Takhaynehh", "C": 121, "D": 182, "E": 1.50413223140496, "F": 68, "G": 0.373626373626374, "H": 5, "I": 0.0735294117647059, "J": 0.0413223140495868, "K": 754.4, "L": 3772, "M": 9720, "N": 0.388065843621399, "O": 0, "P": 0, "Q": 3, "R": 2164, "S": 1458, "T": 1.48422496570645, "U": 0.42, "V": 0.46}, {"_row": 16, "A": 2, "B": "JOCC-Yanalqutaishat", "C": 89, "D": 123, "E": 1.38202247191011, "F": 46, "G": 0.373983739837398, "H": 7, "I": 0.152173913043478, "J": 0.0786516853932584, "K": 849.714285714286, "L": 5948, "M": 11690, "N": 0.508810949529512, "O": 0, "P": 0, "Q": 2, "R": 1608, "S": 1754, "T": 0.916761687571266, "U": 0.42, "V": 0.46}, {"_row": 17, "A": 3, "B": "JOCC-saifjalgoumi", "C": 92, "D": 92, "E": 1, "F": 27, "G": 0.293478260869565, "H": 4, "I": 0.148148148148148, "J": 0.0434782608695652, "K": 810, "L": 3240, "M": 9540, "N": 0.339622641509434, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1431, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 18, "A": 4, "B": "JOCC-ELFAWARISMOHAMMAD", "C": 57, "D": 64, "E": 1.12280701754386, "F": 21, "G": 0.328125, "H": 1, "I": 0.0476190476190476, "J": 0.0175438596491228, "K": 804, "L": 804, "M": 8910, "N": 0.0902356902356902, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1337, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 19, "A": 5, "B": "JOCC-HAMAYDEHSEWAR", "C": 52, "D": 56, "E": 1.07692307692308, "F": 24, "G": 0.428571428571429, "H": 5, "I": 0.208333333333333, "J": 0.0961538461538462, "K": 1088.8, "L": 5444, "M": 9700, "N": 0.561237113402062, "O": 0, "P": 0, "Q": 1, "R": 1076, "S": 1455, "T": 0.739518900343643, "U": 0.42, "V": 0.46}, {"_row": 20, "A": 6, "B": "JOCC-hassanmohammad", "C": 14, "D": 11, "E": 0.785714285714286, "F": 2, "G": 0.181818181818182, "H": 2, "I": 1, "J": 0.142857142857143, "K": 556, "L": 1112, "M": 8920, "N": 0.124663677130045, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1338, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 21, "A": 7, "B": "JOCC-altawalbehmohammad", "C": 10, "D": 9, "E": 0.9, "F": 2, "G": 0.222222222222222, "H": 8, "I": 4, "J": 0.8, "K": 683, "L": 5464, "M": 8920, "N": 0.612556053811659, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1338, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 22, "A": 8, "B": "JOCC-abudayyehroula", "C": 18, "D": 16, "E": 0.888888888888889, "F": 6, "G": 0.375, "H": 3, "I": 0.5, "J": 0.166666666666667, "K": 1086.66666666667, "L": 3260, "M": 8620, "N": 0.378190255220418, "O": 0, "P": 0, "Q": 1, "R": 1076, "S": 1293, "T": 0.832173240525909, "U": 0.42, "V": 0.46}, {"_row": 23, "A": 9, "B": "JOCC-abuayyaddania", "C": 52, "D": 49, "E": 0.942307692307692, "F": 15, "G": 0.306122448979592, "H": 3, "I": 0.2, "J": 0.0576923076923077, "K": 536.333333333333, "L": 1609, "M": 8810, "N": 0.182633371169126, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1322, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 24, "B": "MEAdult-JOCC02小组", "C": 505, "D": 602, "E": 1.19207920792079, "F": 211, "G": 0.350498338870432, "H": 38, "I": 0.180094786729858, "J": 0.0752475247524752, "K": 806.657894736842, "L": 30653, "M": 84830, "N": 0.361346221855476, "O": 0, "P": 0, "Q": 7, "R": 5924, "S": 12726, "T": 0.465503693226466, "U": 0.42, "V": 0.46}, {"_row": 25, "A": "MEAdult-JOCC03小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "Agressive Target", "P": " MTD Agressive Target Ach.", "Q": "REF Paids", "R": "MTD REF Cash", "S": "REF Cash Target", "T": "REF Target Ach%", "U": "Yesterday mtd BM", "V": "Today   mtd BM "}, {"_row": 26, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "基础标", "O": "挑战标", "P": "实际标达成率", "Q": "转介绍付费        ", "R": "转介绍金额   ", "S": "转介绍业绩标", "T": "转介绍单表完成率", "U": "截止昨天BM", "V": "截止今天BM"}, {"_row": 27, "A": 1, "B": "JOCC-ahmadkhatib", "C": 72, "D": 121, "E": 1.68055555555556, "F": 34, "G": 0.28099173553719, "H": 3, "I": 0.0882352941176471, "J": 0.0416666666666667, "K": 913.333333333333, "L": 2740, "M": 9780, "N": 0.280163599182004, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1467, "T": 0, "U": 0.42, "V": 0.46, "W": 9}, {"_row": 28, "A": 2, "B": "JOCC-Abdrababah", "C": 83, "D": 128, "E": 1.5421686746988, "F": 39, "G": 0.3046875, "H": 2, "I": 0.0512820512820513, "J": 0.0240963855421687, "K": 940, "L": 1880, "M": 11860, "N": 0.158516020236088, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1779, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 29, "A": 3, "B": "JOCC-yaznali", "C": 94, "D": 108, "E": 1.14893617021277, "F": 41, "G": 0.37962962962963, "H": 12, "I": 0.292682926829268, "J": 0.127659574468085, "K": 835.333333333333, "L": 10024, "M": 10450, "N": 0.959234449760766, "O": 0, "P": 0, "Q": 3, "R": 2412, "S": 1568, "T": 1.53826530612245, "U": 0.42, "V": 0.46}, {"_row": 30, "A": 4, "B": "JOCC-musabehabdelaziz", "C": 81, "D": 85, "E": 1.04938271604938, "F": 36, "G": 0.423529411764706, "H": 8, "I": 0.222222222222222, "J": 0.0987654320987654, "K": 1196, "L": 9568, "M": 9790, "N": 0.97732379979571, "O": 0, "P": 0, "Q": 3, "R": 3836, "S": 1469, "T": 2.61130020422056, "U": 0.42, "V": 0.46}, {"_row": 31, "A": 5, "B": "JOCC-AWADYALI", "C": 85, "D": 88, "E": 1.03529411764706, "F": 37, "G": 0.420454545454545, "H": 6, "I": 0.162162162162162, "J": 0.0705882352941176, "K": 866.666666666667, "L": 5200, "M": 9650, "N": 0.538860103626943, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1448, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 32, "A": 6, "B": "JOCC-abuhlelolotus", "C": 75, "D": 81, "E": 1.08, "F": 22, "G": 0.271604938271605, "H": 5, "I": 0.227272727272727, "J": 0.0666666666666667, "K": 1039.2, "L": 5196, "M": 9600, "N": 0.54125, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1440, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 33, "A": 7, "B": "JOCC-alshrbajiahmad", "C": 79, "D": 75, "E": 0.949367088607595, "F": 23, "G": 0.306666666666667, "H": 4, "I": 0.173913043478261, "J": 0.0506329113924051, "K": 962, "L": 3848, "M": 9450, "N": 0.407195767195767, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1418, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 34, "A": 8, "B": "JOCC-alzamatfiras", "C": 8, "D": 8, "E": 1, "F": 1, "G": 0.125, "H": 2, "I": 2, "J": 0.25, "K": 680, "L": 1360, "M": 8020, "N": 0.169576059850374, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1203, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 35, "B": "MEAdult-JOCC03小组", "C": 577, "D": 694, "E": 1.20277296360485, "F": 233, "G": 0.335734870317003, "H": 42, "I": 0.180257510729614, "J": 0.072790294627383, "K": 948, "L": 39816, "M": 78600, "N": 0.506564885496183, "O": 0, "P": 0, "Q": 6, "R": 6248, "S": 11792, "T": 0.529850746268657, "U": 0.42, "V": 0.46}, {"_row": 36, "A": "MEAdult-JOCC04小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "Agressive Target", "P": " MTD Agressive Target Ach.", "Q": "REF Paids", "R": "MTD REF Cash", "S": "REF Cash Target", "T": "REF Target Ach%", "U": "Yesterday mtd BM", "V": "Today   mtd BM "}, {"_row": 37, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "基础标", "O": "挑战标", "P": "实际标达成率", "Q": "转介绍付费        ", "R": "转介绍金额   ", "S": "转介绍业绩标", "T": "转介绍单表完成率", "U": "截止昨天BM", "V": "截止今天BM"}, {"_row": 38, "A": 1, "B": "JOCC-faisaladam", "C": 125, "D": 150, "E": 1.2, "F": 57, "G": 0.38, "H": 9, "I": 0.157894736842105, "J": 0.072, "K": 705.333333333333, "L": 6348, "M": 12420, "N": 0.511111111111111, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1863, "T": 0, "U": 0.42, "V": 0.46, "W": 9}, {"_row": 39, "A": 2, "B": "JOCC-Ahmdmousa", "C": 90, "D": 106, "E": 1.17777777777778, "F": 25, "G": 0.235849056603774, "H": 4, "I": 0.16, "J": 0.0444444444444444, "K": 1164, "L": 4656, "M": 9290, "N": 0.501184068891281, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1394, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 40, "A": 3, "B": "JOCC-alMarieHadeel", "C": 91, "D": 105, "E": 1.15384615384615, "F": 38, "G": 0.361904761904762, "H": 8, "I": 0.210526315789474, "J": 0.0879120879120879, "K": 951, "L": 7608, "M": 11820, "N": 0.643654822335025, "O": 0, "P": 0, "Q": 2, "R": 2152, "S": 1773, "T": 1.21376198533559, "U": 0.42, "V": 0.46}, {"_row": 41, "A": 4, "B": "JOCC-zaidanmohammad", "C": 78, "D": 89, "E": 1.14102564102564, "F": 29, "G": 0.325842696629214, "H": 3, "I": 0.103448275862069, "J": 0.0384615384615385, "K": 1278.66666666667, "L": 3836, "M": 9030, "N": 0.424806201550388, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1355, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 42, "A": 5, "B": "JOCC-saeedfares", "C": 16, "D": 15, "E": 0.9375, "F": 5, "G": 0.333333333333333, "H": 1, "I": 0.2, "J": 0.0625, "K": 1076, "L": 1076, "M": 8620, "N": 0.124825986078886, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1293, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 43, "A": 6, "B": "JOCC-mustafamakahleh", "C": 113, "D": 128, "E": 1.13274336283186, "F": 55, "G": 0.4296875, "H": 8, "I": 0.145454545454545, "J": 0.0707964601769911, "K": 717, "L": 5736, "M": 9800, "N": 0.58530612244898, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1470, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 44, "B": "MEAdult-JOCC04小组", "C": 513, "D": 593, "E": 1.15594541910331, "F": 209, "G": 0.352445193929174, "H": 33, "I": 0.157894736842105, "J": 0.064327485380117, "K": 886.666666666667, "L": 29260, "M": 60980, "N": 0.479829452279436, "O": 0, "P": 0, "Q": 2, "R": 2152, "S": 9148, "T": 0.235242675994753, "U": 0.42, "V": 0.46}, {"_row": 45, "A": "MEAdult-JOCC05小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "Agressive Target", "P": " MTD Agressive Target Ach.", "Q": "REF Paids", "R": "MTD REF Cash", "S": "REF Cash Target", "T": "REF Target Ach%", "U": "Yesterday mtd BM", "V": "Today   mtd BM "}, {"_row": 46, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "基础标", "O": "挑战标", "P": "实际标达成率", "Q": "转介绍付费        ", "R": "转介绍金额   ", "S": "转介绍业绩标", "T": "转介绍单表完成率", "U": "截止昨天BM", "V": "截止今天BM"}, {"_row": 47, "A": 1, "B": "51abusaleh", "C": 89, "D": 152, "E": 1.70786516853933, "F": 47, "G": 0.309210526315789, "H": 5, "I": 0.106382978723404, "J": 0.0561797752808989, "K": 924, "L": 4620, "M": 9790, "N": 0.471910112359551, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1469, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 48, "A": 2, "B": "JOCC-AlZoubiAnas", "C": 85, "D": 110, "E": 1.29411764705882, "F": 36, "G": 0.327272727272727, "H": 4, "I": 0.111111111111111, "J": 0.0470588235294118, "K": 748, "L": 2992, "M": 10610, "N": 0.281998114985862, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1592, "T": 0, "U": 0.42, "V": 0.46, "W": 8}, {"_row": 49, "A": 3, "B": "JOCC-alquraishmohammad", "C": 85, "D": 86, "E": 1.01176470588235, "F": 32, "G": 0.372093023255814, "H": 2, "I": 0.0625, "J": 0.0235294117647059, "K": 1244, "L": 2488, "M": 9720, "N": 0.2559670781893, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1458, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 50, "A": 4, "B": "JOCC-shawishjad", "C": 80, "D": 83, "E": 1.0375, "F": 32, "G": 0.385542168674699, "H": 5, "I": 0.15625, "J": 0.0625, "K": 709.6, "L": 3548, "M": 9800, "N": 0.362040816326531, "O": 0, "P": 0, "Q": 1, "R": 556, "S": 1470, "T": 0.378231292517007, "U": 0.42, "V": 0.46}, {"_row": 51, "A": 5, "B": "JOCC-dahamshehKhairallah", "C": 94, "D": 104, "E": 1.1063829787234, "F": 37, "G": 0.355769230769231, "H": 5, "I": 0.135135135135135, "J": 0.0531914893617021, "K": 704.8, "L": 3524, "M": 10670, "N": 0.330271790065604, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1601, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 52, "A": 6, "B": "JOCC-Anfal", "C": 92, "D": 141, "E": 1.53260869565217, "F": 55, "G": 0.390070921985816, "H": 2, "I": 0.0363636363636364, "J": 0.0217391304347826, "K": 804, "L": 1608, "M": 10430, "N": 0.154170661553212, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1565, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 53, "A": 7, "B": "JOCC-atmezaabedalaziz", "C": 10, "D": 10, "E": 1, "F": 2, "G": 0.2, "H": 1, "I": 0.5, "J": 0.1, "K": 556, "L": 556, "M": 8770, "N": 0.0633979475484607, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 1316, "T": 0, "U": 0.42, "V": 0.46}, {"_row": 54, "B": "MEAdult-JOCC05小组", "C": 535, "D": 686, "E": 1.28224299065421, "F": 241, "G": 0.35131195335277, "H": 24, "I": 0.0995850622406639, "J": 0.0448598130841121, "K": 805.666666666667, "L": 19336, "M": 69790, "N": 0.277059750680613, "O": 0, "P": 0, "Q": 1, "R": 556, "S": 10471, "T": 0.0530990354311909, "U": 0.42, "V": 0.46}, {"_row": 55, "A": 38, "B": "JO Total", "C": 2680, "D": 3283, "E": 1.225, "F": 1107, "G": 0.337191593055133, "H": 170, "I": 0.15356820234869, "J": 0.0634328358208955, "K": 866.9, "L": 147373, "M": 375460, "N": 0.392513183827838, "O": 0, "P": 0, "Q": 22, "R": 18712, "S": 63358, "T": 0.295337605353704, "U": 0.42, "V": 0.46}, {"_row": 56}, {"_row": 57}, {"_row": 58}, {"_row": 59}, {"_row": 60, "L": 234725, "M": 577320, "N": 0.406576941730756, "R": 23336, "S": 84090, "T": 0.277512189320966}, {"_row": 61}, {"_row": 62, "A": "Egypt - NonFunnel - February 10th"}, {"_row": 63, "A": "MEAdult-EGCC01小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "REF Paids", "P": "MTD REF Cash", "Q": "REF Cash Target", "R": "REF Target Ach%", "S": "Yesterday mtd BM", "T": "Today   mtd BM "}, {"_row": 64, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "销售标    达成率", "O": "转介绍付费        ", "P": "转介绍金额   ", "Q": "转介绍业绩标", "R": "转介绍单表完成率", "S": "截止昨天BM", "T": "截止今天BM"}, {"_row": 65, "A": 1, "B": "EGCC-MahmoudMohamed01", "C": 35, "D": 51, "E": 1.45714285714286, "F": 19, "G": 0.372549019607843, "H": 2, "I": 0.105263157894737, "J": 0.0571428571428571, "K": 940, "L": 1880, "M": 4950, "N": 0.37979797979798, "O": 0, "P": 0, "Q": 743, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 66, "A": 2, "B": "EGCC-Khuloud", "C": 64, "D": 79, "E": 1.234375, "F": 26, "G": 0.329113924050633, "H": 3, "I": 0.115384615384615, "J": 0.046875, "K": 894.666666666667, "L": 2684, "M": 5250, "N": 0.511238095238095, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 67, "A": 3, "B": "EGCC-hananr", "C": 39, "D": 51, "E": 1.30769230769231, "F": 18, "G": 0.352941176470588, "H": 3, "I": 0.166666666666667, "J": 0.0769230769230769, "K": 1278.66666666667, "L": 3836, "M": 5250, "N": 0.730666666666667, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 68, "A": 4, "B": "EGCC-Yousef01", "C": 35, "D": 39, "E": 1.11428571428571, "F": 15, "G": 0.384615384615385, "H": 2, "I": 0.133333333333333, "J": 0.0571428571428571, "K": 1368, "L": 2736, "M": 4600, "N": 0.594782608695652, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 69, "A": 5, "B": "EGCC-YaraSaeed", "C": 56, "D": 57, "E": 1.01785714285714, "F": 19, "G": 0.333333333333333, "H": 2, "I": 0.105263157894737, "J": 0.0357142857142857, "K": 804, "L": 1608, "M": 4600, "N": 0.349565217391304, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 70, "A": 6, "B": "EGCC-AkramAbdelstar", "C": 35, "D": 37, "E": 1.05714285714286, "F": 12, "G": 0.324324324324324, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 4600, "N": 0, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 71, "A": 7, "B": "EGCC-AbdulrahmanMuhammad", "C": 15, "D": 14, "E": 0.933333333333333, "F": 6, "G": 0.428571428571429, "H": 3, "I": 0.5, "J": 0.2, "K": 804, "L": 2412, "M": 3000, "N": 0.804, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 72, "B": "NEW CC", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 2000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 73, "B": "MEAdult-EGCC01小组", "C": 279, "D": 328, "E": 1.17562724014337, "F": 115, "G": 0.350609756097561, "H": 15, "I": 0.130434782608696, "J": 0.0537634408602151, "K": 1010.4, "L": 15156, "M": 34250, "N": 0.44251094890511, "O": 0, "P": 0, "Q": 4389, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 74, "A": "MEAdult-EGCC02小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "REF Paids", "P": "MTD REF Cash", "Q": "REF Cash Target", "R": "REF Target Ach%", "S": "Yesterday mtd BM", "T": "Today   mtd BM "}, {"_row": 75, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "销售标    达成率", "O": "转介绍付费        ", "P": "转介绍金额   ", "Q": "转介绍业绩标", "R": "转介绍单表完成率", "S": "截止昨天BM", "T": "截止今天BM"}, {"_row": 76, "B": "EGCC-ahmedabdelfatah", "C": 0, "D": 10, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 0, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 77, "A": 1, "B": "EGCC-ahmedadelsmea", "C": 78, "D": 100, "E": 1.28205128205128, "F": 28, "G": 0.28, "H": 4, "I": 0.142857142857143, "J": 0.0512820512820513, "K": 946, "L": 3784, "M": 5910, "N": 0.640270727580372, "O": 1, "P": 1076, "Q": 887, "R": 1.2130777903044, "S": 0.42, "T": 0.46}, {"_row": 78, "A": 2, "B": "EGCC-momenibrahim", "C": 45, "D": 56, "E": 1.24444444444444, "F": 19, "G": 0.339285714285714, "H": 4, "I": 0.210526315789474, "J": 0.0888888888888889, "K": 748, "L": 2992, "M": 5910, "N": 0.506260575296108, "O": 0, "P": 0, "Q": 887, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 79, "A": 3, "B": "EGCC-Abdelrhmanhesham", "C": 47, "D": 55, "E": 1.17021276595745, "F": 12, "G": 0.218181818181818, "H": 4, "I": 0.333333333333333, "J": 0.0851063829787234, "K": 886, "L": 3544, "M": 5250, "N": 0.675047619047619, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 80, "A": 4, "B": "EGCC-Mustafaadbelazim", "C": 60, "D": 75, "E": 1.25, "F": 25, "G": 0.333333333333333, "H": 4, "I": 0.16, "J": 0.0666666666666667, "K": 804, "L": 3216, "M": 5250, "N": 0.612571428571429, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 81, "A": 5, "B": "EGCC-emana", "C": 60, "D": 63, "E": 1.05, "F": 20, "G": 0.317460317460317, "H": 1, "I": 0.05, "J": 0.0166666666666667, "K": 556, "L": 556, "M": 5250, "N": 0.105904761904762, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 82, "A": 6, "B": "EGCC-ahmeds", "C": 25, "D": 38, "E": 1.52, "F": 13, "G": 0.342105263157895, "H": 3, "I": 0.230769230769231, "J": 0.12, "K": 894.666666666667, "L": 2684, "M": 5250, "N": 0.511238095238095, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 83, "A": 7, "B": "EGCC-husseinn", "C": 61, "D": 71, "E": 1.16393442622951, "F": 24, "G": 0.338028169014085, "H": 6, "I": 0.25, "J": 0.0983606557377049, "K": 762.666666666667, "L": 4576, "M": 5250, "N": 0.871619047619048, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 84, "A": 8, "B": "EGCC-AmiraAhmed", "C": 42, "D": 47, "E": 1.11904761904762, "F": 16, "G": 0.340425531914894, "H": 4, "I": 0.25, "J": 0.0952380952380952, "K": 748, "L": 2992, "M": 4600, "N": 0.650434782608696, "O": 1, "P": 556, "Q": 690, "R": 0.805797101449275, "S": 0.42, "T": 0.46}, {"_row": 85, "A": 9, "B": "EGCC-MostafaIsmail", "C": 21, "D": 24, "E": 1.14285714285714, "F": 7, "G": 0.291666666666667, "H": 1, "I": 0.142857142857143, "J": 0.0476190476190476, "K": 804, "L": 804, "M": 4600, "N": 0.174782608695652, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 86, "A": 10, "B": "EGCC-MohamedAlsalaha", "C": 46, "D": 53, "E": 1.15217391304348, "F": 23, "G": 0.433962264150943, "H": 2, "I": 0.0869565217391304, "J": 0.0434782608695652, "K": 680, "L": 1360, "M": 4600, "N": 0.295652173913043, "O": 1, "P": 556, "Q": 690, "R": 0.805797101449275, "S": 0.42, "T": 0.46}, {"_row": 87, "A": 11, "B": "EGCC-AzzaMohamed", "C": 58, "D": 53, "E": 0.913793103448276, "F": 24, "G": 0.452830188679245, "H": 3, "I": 0.125, "J": 0.0517241379310345, "K": 556, "L": 1668, "M": 4600, "N": 0.362608695652174, "O": 1, "P": 556, "Q": 690, "R": 0.805797101449275, "S": 0.42, "T": 0.46}, {"_row": 88, "A": 12, "B": "EGCC-Gehad01", "C": 47, "D": 47, "E": 1, "F": 14, "G": 0.297872340425532, "H": 3, "I": 0.214285714285714, "J": 0.0638297872340425, "K": 902.666666666667, "L": 2708, "M": 4600, "N": 0.588695652173913, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 89, "A": 13, "B": "EGCC-AbdelkhalekMahdy", "C": 17, "D": 16, "E": 0.941176470588235, "F": 4, "G": 0.25, "H": 2, "I": 0.5, "J": 0.117647058823529, "K": 816, "L": 1632, "M": 3000, "N": 0.544, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 90, "A": 14, "B": "EGCC-SabrinAbdullah", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 3000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 91, "A": 15, "B": "EGCC-AhmedOrabi", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 3000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 92, "B": "MEAdult-EGCC02小组", "C": 607, "D": 698, "E": 1.1499176276771, "F": 229, "G": 0.328080229226361, "H": 41, "I": 0.179039301310044, "J": 0.0675453047775947, "K": 793.073170731707, "L": 32516, "M": 70070, "N": 0.464050235478807, "O": 4, "P": 2744, "Q": 9164, "R": 0.299432562199913, "S": 0.42, "T": 0.46}, {"_row": 93, "A": "MEAdult-EGCC03小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "REF Paids", "P": "MTD REF Cash", "Q": "REF Cash Target", "R": "REF Target Ach%", "S": "Yesterday mtd BM", "T": "Today   mtd BM "}, {"_row": 94, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "销售标    达成率", "O": "转介绍付费        ", "P": "转介绍金额   ", "Q": "转介绍业绩标", "R": "转介绍单表完成率", "S": "截止昨天BM", "T": "截止今天BM"}, {"_row": 95, "B": "EGCC-hossamhosny", "C": 0, "D": 6, "E": 0, "F": 3, "G": 0.5, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 0, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 96, "A": 1, "B": "EGCC-abdallahhassan", "C": 46, "D": 54, "E": 1.17391304347826, "F": 23, "G": 0.425925925925926, "H": 3, "I": 0.130434782608696, "J": 0.0652173913043478, "K": 1105.33333333333, "L": 3316, "M": 5910, "N": 0.561082910321489, "O": 0, "P": 0, "Q": 887, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 97, "A": 2, "B": "EGCC-Maihassan", "C": 53, "D": 62, "E": 1.16981132075472, "F": 16, "G": 0.258064516129032, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 5250, "N": 0, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 98, "A": 3, "B": "EGCC-sarahabdallah", "C": 68, "D": 75, "E": 1.10294117647059, "F": 27, "G": 0.36, "H": 2, "I": 0.0740740740740741, "J": 0.0294117647058824, "K": 680, "L": 1360, "M": 5250, "N": 0.259047619047619, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 99, "A": 4, "B": "EGCC-amira01", "C": 42, "D": 50, "E": 1.19047619047619, "F": 16, "G": 0.32, "H": 3, "I": 0.1875, "J": 0.0714285714285714, "K": 638.666666666667, "L": 1916, "M": 5250, "N": 0.364952380952381, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 100, "A": 5, "B": "EGCC-mohamede", "C": 56, "D": 68, "E": 1.21428571428571, "F": 27, "G": 0.397058823529412, "H": 3, "I": 0.111111111111111, "J": 0.0535714285714286, "K": 804, "L": 2412, "M": 5250, "N": 0.459428571428571, "O": 0, "P": 0, "Q": 788, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 101, "A": 6, "B": "EGCC-AhmedAbouelsoud", "C": 30, "D": 34, "E": 1.13333333333333, "F": 17, "G": 0.5, "H": 3, "I": 0.176470588235294, "J": 0.1, "K": 1076, "L": 3228, "M": 4600, "N": 0.701739130434783, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 102, "A": 7, "B": "EGCC-AbdulkareemAhmed", "C": 53, "D": 58, "E": 1.09433962264151, "F": 23, "G": 0.396551724137931, "H": 6, "I": 0.260869565217391, "J": 0.113207547169811, "K": 944, "L": 5664, "M": 4600, "N": 1.23130434782609, "O": 1, "P": 1076, "Q": 690, "R": 1.55942028985507, "S": 0.42, "T": 0.46}, {"_row": 103, "A": 8, "B": "EGCC-HosnySaid", "C": 33, "D": 35, "E": 1.06060606060606, "F": 7, "G": 0.2, "H": 2, "I": 0.285714285714286, "J": 0.0606060606060606, "K": 1076, "L": 2152, "M": 4600, "N": 0.467826086956522, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 104, "A": 9, "B": "EGCC-DahabMourad", "C": 12, "D": 11, "E": 0.916666666666667, "F": 3, "G": 0.272727272727273, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 3000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 105, "A": 10, "B": "EGCC-DinaAbdelghany", "C": 12, "D": 12, "E": 1, "F": 3, "G": 0.25, "H": 2, "I": 0.666666666666667, "J": 0.166666666666667, "K": 680, "L": 1360, "M": 3000, "N": 0.453333333333333, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 106, "A": 11, "B": "EGCC-AlaaAlmughrabi", "C": 35, "D": 35, "E": 1, "F": 7, "G": 0.2, "H": 1, "I": 0.142857142857143, "J": 0.0285714285714286, "K": 556, "L": 556, "M": 3000, "N": 0.185333333333333, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 107, "A": 12, "B": "EGCC-OmniaOmar", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 3000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 108, "A": 13, "B": "EGCC-MahmoudSayed", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 3000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 109, "B": "MEAdult-EGCC03小组", "C": 440, "D": 494, "E": 1.12272727272727, "F": 169, "G": 0.342105263157895, "H": 25, "I": 0.14792899408284, "J": 0.0568181818181818, "K": 878.56, "L": 21964, "M": 55710, "N": 0.394255968407826, "O": 1, "P": 1076, "Q": 6109, "R": 0.176133573416271, "S": 0.42, "T": 0.46}, {"_row": 110, "A": "MEAdult-EGCC04小组", "C": "Leads", "D": "App. ", "E": "App. %", "F": "Show up", "G": "Show -up%       ", "H": "Paid ", "I": "Show up to paid%", "J": "Leads to Paid%", "K": "Unit price\n(USD)", "L": "MTD Cash\n(USD)", "M": "Basic Cash Target", "N": " MTD Cash Target ach. %", "O": "REF Paids", "P": "MTD REF Cash", "Q": "REF Cash Target", "R": "REF Target Ach%", "S": "Yesterday mtd BM", "T": "Today   mtd BM "}, {"_row": 111, "C": "التسجيل       注册", "D": "الحصص     预约", "E": "نسبة الحجز   预约率", "F": "الحضور      出席率", "G": "نسبة الحضور 出席率 ", "H": "المدفوعات   付费", "I": "نسبة الحضور للدفع出席付费率", "J": "نسبة التسجيل للدفع        注册付费率", "K": "سعر الوحدة  客单价", "L": "كاش      金额", "M": "التارجيت    基础标", "N": "销售标    达成率", "O": "转介绍付费        ", "P": "转介绍金额   ", "Q": "转介绍业绩标", "R": "转介绍单表完成率", "S": "截止昨天BM", "T": "截止今天BM"}, {"_row": 112, "A": 1, "B": "EGCC-Mayar02", "C": 33, "D": 40, "E": 1.21212121212121, "F": 13, "G": 0.325, "H": 3, "I": 0.230769230769231, "J": 0.0909090909090909, "K": 985.333333333333, "L": 2956, "M": 4600, "N": 0.642608695652174, "O": 1, "P": 804, "Q": 690, "R": 1.16521739130435, "S": 0.42, "T": 0.46}, {"_row": 113, "A": 2, "B": "EGCC-Amr03", "C": 49, "D": 55, "E": 1.12244897959184, "F": 18, "G": 0.327272727272727, "H": 3, "I": 0.166666666666667, "J": 0.0612244897959184, "K": 1284, "L": 3852, "M": 4600, "N": 0.837391304347826, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 114, "A": 3, "B": "EGCC-Mohamed02", "C": 51, "D": 52, "E": 1.01960784313725, "F": 25, "G": 0.480769230769231, "H": 3, "I": 0.12, "J": 0.0588235294117647, "K": 721.333333333333, "L": 2164, "M": 4600, "N": 0.470434782608696, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 115, "A": 4, "B": "EGCC-OmarSabry", "C": 45, "D": 48, "E": 1.06666666666667, "F": 22, "G": 0.458333333333333, "H": 1, "I": 0.0454545454545455, "J": 0.0222222222222222, "K": 556, "L": 556, "M": 4600, "N": 0.120869565217391, "O": 0, "P": 0, "Q": 690, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 116, "A": 5, "B": "EGCC-Seifsameh", "C": 72, "D": 85, "E": 1.18055555555556, "F": 32, "G": 0.376470588235294, "H": 5, "I": 0.15625, "J": 0.0694444444444444, "K": 1143.2, "L": 5716, "M": 5300, "N": 1.07849056603774, "O": 0, "P": 0, "Q": 795, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 117, "A": 6, "B": "EGCC-AliKhalaf", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 3000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 118, "A": 7, "B": "EGCC-KholoudAli", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "I": 0, "J": 0, "K": 0, "L": 0, "M": 2000, "N": 0, "O": 0, "P": 0, "Q": 0, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 119, "A": 8, "B": "KSACC-Ali", "C": 49, "D": 53, "E": 1.08163265306122, "F": 23, "G": 0.433962264150943, "H": 4, "I": 0.173913043478261, "J": 0.0816326530612245, "K": 618, "L": 2472, "M": 7130, "N": 0.346704067321178, "O": 0, "P": 0, "Q": 1070, "R": 0, "S": 0.42, "T": 0.46}, {"_row": 120, "B": "MEAdult-EGCC04小组", "C": 299, "D": 333, "E": 1.11371237458194, "F": 133, "G": 0.399399399399399, "H": 19, "I": 0.142857142857143, "J": 0.0635451505016722, "K": 932.421052631579, "L": 17716, "M": 41830, "N": 0.423523786755917, "O": 1, "P": 804, "Q": 1070, "R": 0.751401869158879, "S": 0.42, "T": 0.46}, {"_row": 121, "A": 43, "B": "EG Total", "C": 1625, "D": 1853, "E": 1.14030769230769, "F": 646, "G": 0.348623853211009, "H": 100, "I": 0.154798761609907, "J": 0.0615384615384615, "K": 873.52, "L": 87352, "M": 201860, "N": 0.432735559298524, "O": 6, "P": 4624, "Q": 20732, "R": 0.223036851244453, "S": 0.42, "T": 0.46}, {"_row": 122}, {"_row": 123}, {"_row": 124}, {"_row": 125}, {"_row": 126}, {"_row": 127}, {"_row": 128}, {"_row": 129}, {"_row": 130}, {"_row": 131}, {"_row": 132}, {"_row": 133, "H": 113}, {"_row": 134}, {"_row": 135}, {"_row": 136, "H": 77}, {"_row": 137}, {"_row": 138}, {"_row": 139}, {"_row": 140}, {"_row": 141}, {"_row": 142}, {"_row": 143}, {"_row": 144}, {"_row": 145}, {"_row": 146}, {"_row": 147}, {"_row": 148}, {"_row": 149}, {"_row": 150}, {"_row": 151}, {"_row": 152}, {"_row": 153}, {"_row": 159}, {"_row": 168}, {"_row": 180}, {"_row": 184}, {"_row": 185}, {"_row": 191}, {"_row": 203}]}, "funnel": {"sheet_name": "Funnel", "total_rows": 126, "columns": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y"], "rows": [{"_row": 1, "A": "Jordan - Funnel - February 10th"}, {"_row": 2, "A": "MEAdult-JOCC01小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 3, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 4, "A": 1, "B": "JOCC-mustafa03", "C": 85, "D": 82, "E": 0.964705882352941, "F": 18, "G": 0.219512195121951, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0, "O": "17th （0 grab done)", "P": 3750, "Q": 3553, "R": 0.947466666666667, "S": 969, "T": 0.272727272727273, "U": 73, "V": 0.0753353973168215, "W": 0.0194666666666667, "X": 60044, "Y": 822.520547945206}, {"_row": 5, "A": 2, "B": "JOCC-HusamNaser", "C": 109, "D": 102, "E": 0.935779816513762, "F": 31, "G": 0.303921568627451, "H": 2, "J": 0.0645161290322581, "K": 0.018348623853211, "L": 2152, "M": 1076, "O": "16th", "P": 3454, "Q": 3279, "R": 0.949334105385061, "S": 853, "T": 0.260140286672766, "U": 68, "V": 0.0797186400937866, "W": 0.0196873190503764, "X": 56248, "Y": 827.176470588235}, {"_row": 6, "A": 3, "B": "JOCC-DuhaAbu-Ayyad", "C": 80, "D": 80, "E": 1, "F": 22, "G": 0.275, "H": 1, "J": 0.0454545454545455, "K": 0.0125, "L": 1076, "M": 1076, "O": "15th", "P": 2980, "Q": 2808, "R": 0.942281879194631, "S": 746, "T": 0.265669515669516, "U": 64, "V": 0.0857908847184987, "W": 0.0214765100671141, "X": 53032, "Y": 828.625}, {"_row": 7, "A": 4, "B": "JOCC-SHATNAWILANA", "C": 59, "D": 55, "E": 0.932203389830508, "F": 18, "G": 0.327272727272727, "H": 3, "J": 0.166666666666667, "K": 0.0508474576271186, "L": 2164, "M": 721.333333333333, "O": "13th", "P": 2587, "Q": 2423, "R": 0.936606107460379, "S": 626, "T": 0.258357408171688, "U": 59, "V": 0.0942492012779553, "W": 0.022806339389254, "X": 49484, "Y": 838.71186440678}, {"_row": 8, "A": 5, "B": "JOCC-Moslehjodeh", "C": 73, "D": 69, "E": 0.945205479452055, "F": 19, "G": 0.27536231884058, "H": 1, "J": 0.0526315789473684, "K": 0.0136986301369863, "L": 804, "M": 804, "O": "12th", "P": 2365, "Q": 2218, "R": 0.93784355179704, "S": 546, "T": 0.25, "U": 53, "V": 0.097, "W": 0.022, "X": 44580, "Y": 841}, {"_row": 9, "A": 6, "B": "JOCC-HAMDANABDALLAH", "C": 66, "D": 63, "E": 0.954545454545455, "F": 14, "G": 0.222222222222222, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 10, "A": 7, "B": "JOCC-shutnawylaila", "C": 19, "D": 17, "E": 0.894736842105263, "F": 7, "G": 0.411764705882353, "H": 1, "J": 0.142857142857143, "K": 0.0526315789473684, "L": 1076, "M": 1076}, {"_row": 11, "A": 8, "B": "JOCC-alsoooithaer", "C": 22, "D": 21, "E": 0.954545454545455, "F": 4, "G": 0.19047619047619, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 12, "B": "MEAdult-JOCC01小组", "C": 513, "D": 489, "E": 0.953216374269006, "F": 133, "G": 0.2719836400818, "H": 8, "J": 0.0601503759398496, "K": 0.0155945419103314, "L": 7272, "M": 909}, {"_row": 13, "A": "MEAdult-JOCC02小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 14, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 15, "A": 9, "B": "JOCC-Takhaynehh", "C": 107, "D": 98, "E": 0.91588785046729, "F": 30, "G": 0.306122448979592, "H": 1, "J": 0.0333333333333333, "K": 0.00934579439252336, "L": 804, "M": 804}, {"_row": 16, "A": 10, "B": "JOCC-Yanalqutaishat", "C": 83, "D": 79, "E": 0.951807228915663, "F": 20, "G": 0.253164556962025, "H": 3, "J": 0.15, "K": 0.036144578313253, "L": 2708, "M": 902.666666666667}, {"_row": 17, "A": 11, "B": "JOCC-saifjalgoumi", "C": 88, "D": 80, "E": 0.909090909090909, "F": 20, "G": 0.25, "H": 2, "J": 0.1, "K": 0.0227272727272727, "L": 1880, "M": 940}, {"_row": 18, "A": 12, "B": "JOCC-ELFAWARISMOHAMMAD", "C": 57, "D": 57, "E": 1, "F": 17, "G": 0.298245614035088, "H": 1, "J": 0.0588235294117647, "K": 0.0175438596491228, "L": 804, "M": 804}, {"_row": 19, "A": 13, "B": "JOCC-HAMAYDEHSEWAR", "C": 52, "D": 51, "E": 0.980769230769231, "F": 23, "G": 0.450980392156863, "H": 2, "J": 0.0869565217391304, "K": 0.0384615384615385, "L": 1360, "M": 680}, {"_row": 20, "A": 14, "B": "JOCC-hassanmohammad", "C": 13, "D": 10, "E": 0.769230769230769, "F": 1, "G": 0.1, "H": 1, "J": 1, "K": 0.0769230769230769, "L": 556, "M": 556}, {"_row": 21, "A": 15, "B": "JOCC-altawalbehmohammad", "C": 10, "D": 9, "E": 0.9, "F": 2, "G": 0.222222222222222, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 22, "A": 16, "B": "JOCC-abudayyehroula", "C": 17, "D": 15, "E": 0.882352941176471, "F": 6, "G": 0.4, "H": 1, "J": 0.166666666666667, "K": 0.0588235294117647, "L": 1380, "M": 1380}, {"_row": 23, "A": 17, "B": "JOCC-abuayyaddania", "C": 52, "D": 49, "E": 0.942307692307692, "F": 15, "G": 0.306122448979592, "H": 1, "J": 0.0666666666666667, "K": 0.0192307692307692, "L": 804, "M": 804}, {"_row": 24, "B": "MEAdult-JOCC02小组", "C": 479, "D": 448, "E": 0.935281837160752, "F": 134, "G": 0.299107142857143, "H": 12, "J": 0.0895522388059701, "K": 0.0250521920668058, "L": 10296, "M": 858}, {"_row": 25, "A": "MEAdult-JOCC03小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 26, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 27, "A": 18, "B": "JOCC-ahmadkhatib", "C": 70, "D": 70, "E": 1, "F": 17, "G": 0.242857142857143, "H": 1, "J": 0.0588235294117647, "K": 0.0142857142857143, "L": 1380, "M": 1380}, {"_row": 28, "A": 19, "B": "JOCC-Abdrababah", "C": 82, "D": 78, "E": 0.951219512195122, "F": 18, "G": 0.230769230769231, "H": 2, "J": 0.111111111111111, "K": 0.024390243902439, "L": 1880, "M": 940}, {"_row": 29, "A": 20, "B": "JOCC-yaznali", "C": 88, "D": 80, "E": 0.909090909090909, "F": 25, "G": 0.3125, "H": 5, "J": 0.2, "K": 0.0568181818181818, "L": 4372, "M": 874.4}, {"_row": 30, "A": 21, "B": "JOCC-musabehabdelaziz", "C": 76, "D": 72, "E": 0.947368421052632, "F": 27, "G": 0.375, "H": 4, "J": 0.148148148148148, "K": 0.0526315789473684, "L": 4656, "M": 1164}, {"_row": 31, "A": 22, "B": "JOCC-AWADYALI", "C": 73, "D": 71, "E": 0.972602739726027, "F": 27, "G": 0.380281690140845, "H": 3, "J": 0.111111111111111, "K": 0.0410958904109589, "L": 3012, "M": 1004}, {"_row": 32, "A": 23, "B": "JOCC-abuhlelolotus", "C": 71, "D": 69, "E": 0.971830985915493, "F": 15, "G": 0.217391304347826, "H": 2, "J": 0.133333333333333, "K": 0.028169014084507, "L": 2456, "M": 1228}, {"_row": 33, "A": 24, "B": "JOCC-alshrbajiahmad", "C": 74, "D": 72, "E": 0.972972972972973, "F": 21, "G": 0.291666666666667, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 34, "A": 25, "B": "JOCC-alzamatfiras", "C": 8, "D": 8, "E": 1, "F": 1, "G": 0.125, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 35, "B": "MEAdult-JOCC03小组", "C": 542, "D": 520, "E": 0.959409594095941, "F": 151, "G": 0.290384615384615, "H": 17, "J": 0.112582781456954, "K": 0.0313653136531365, "L": 17756, "M": 1044.47058823529}, {"_row": 36, "A": "MEAdult-JOCC04小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 37, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 38, "A": 26, "B": "JOCC-faisaladam", "C": 104, "D": 100, "E": 0.961538461538462, "F": 36, "G": 0.36, "H": 4, "J": 0.111111111111111, "K": 0.0384615384615385, "L": 3048, "M": 762}, {"_row": 39, "A": 27, "B": "JOCC-Ahmdmousa", "C": 90, "D": 86, "E": 0.955555555555556, "F": 17, "G": 0.197674418604651, "H": 2, "J": 0.117647058823529, "K": 0.0222222222222222, "L": 2184, "M": 1092}, {"_row": 40, "A": 28, "B": "JOCC-alMarieHadeel", "C": 84, "D": 78, "E": 0.928571428571429, "F": 22, "G": 0.282051282051282, "H": 2, "J": 0.0909090909090909, "K": 0.0238095238095238, "L": 1608, "M": 804}, {"_row": 41, "A": 29, "B": "JOCC-zaidanmohammad", "C": 74, "D": 74, "E": 1, "F": 20, "G": 0.27027027027027, "H": 1, "J": 0.05, "K": 0.0135135135135135, "L": 1380, "M": 1380}, {"_row": 42, "A": 30, "B": "JOCC-saeedfares", "C": 16, "D": 15, "E": 0.9375, "F": 5, "G": 0.333333333333333, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 43, "A": 31, "B": "JOCC-mustafamakahleh", "C": 109, "D": 104, "E": 0.954128440366973, "F": 41, "G": 0.394230769230769, "H": 4, "J": 0.0975609756097561, "K": 0.036697247706422, "L": 2992, "M": 748}, {"_row": 44, "B": "MEAdult-JOCC04小组", "C": 477, "D": 457, "E": 0.958071278825996, "F": 141, "G": 0.308533916849015, "H": 13, "J": 0.0921985815602837, "K": 0.0272536687631027, "L": 11212, "M": 862.461538461538}, {"_row": 45, "A": "MEAdult-JOCC05小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 46, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 47, "A": 32, "B": "51abusaleh", "C": 87, "D": 84, "E": 0.96551724137931, "F": 20, "G": 0.238095238095238, "H": 1, "J": 0.05, "K": 0.0114942528735632, "L": 804, "M": 804}, {"_row": 48, "A": 33, "B": "JOCC-AlZoubiAnas", "C": 83, "D": 81, "E": 0.975903614457831, "F": 25, "G": 0.308641975308642, "H": 3, "J": 0.12, "K": 0.036144578313253, "L": 2188, "M": 729.333333333333}, {"_row": 49, "A": 34, "B": "JOCC-alquraishmohammad", "C": 79, "D": 76, "E": 0.962025316455696, "F": 27, "G": 0.355263157894737, "H": 1, "J": 0.037037037037037, "K": 0.0126582278481013, "L": 1932, "M": 1932}, {"_row": 50, "A": 35, "B": "JOCC-shawishjad", "C": 78, "D": 71, "E": 0.91025641025641, "F": 26, "G": 0.366197183098592, "H": 1, "J": 0.0384615384615385, "K": 0.0128205128205128, "L": 556, "M": 556}, {"_row": 51, "A": 36, "B": "JOCC-dahamshehKhairallah", "C": 82, "D": 78, "E": 0.951219512195122, "F": 22, "G": 0.282051282051282, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 52, "A": 37, "B": "JOCC-Anfal", "C": 92, "D": 89, "E": 0.967391304347826, "F": 32, "G": 0.359550561797753, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 53, "A": 38, "B": "JOCC-atmezaabedalaziz", "C": 10, "D": 10, "E": 1, "F": 3, "G": 0.3, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 54, "B": "MEAdult-JOCC05小组", "C": 511, "D": 489, "E": 0.956947162426614, "F": 155, "G": 0.316973415132924, "H": 6, "J": 0.0387096774193548, "K": 0.0117416829745597, "L": 5480, "M": 913.333333333333}, {"_row": 55, "B": "JO Total", "C": 2522, "D": 2403, "E": 0.952815226011102, "F": 714, "G": 0.297128589263421, "H": 56, "J": 0.0784313725490196, "K": 0.0222045995241872, "L": 52016, "M": 928.857142857143}, {"_row": 56}, {"_row": 57}, {"_row": 58, "B": "Total Adults", "C": 4034, "D": 3857, "E": 0.95612295488349, "F": 1419, "G": 0.36790251490796, "H": 150, "J": 0.105708245243129, "K": 0.037183936539415, "L": 81576, "M": 543.84}, {"_row": 59}, {"_row": 60}, {"_row": 61}, {"_row": 62, "A": "Egypt- Funnel - February 10th"}, {"_row": 63, "A": "MEAdult-EGCC01小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 64, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 65, "A": 1, "B": "EGCC-MahmoudMohamed01", "C": 34, "D": 33, "E": 0.970588235294118, "F": 12, "G": 0.363636363636364, "H": 2, "I": 12, "J": 0.166666666666667, "K": 0.0588235294117647, "L": 0, "M": 0}, {"_row": 66, "A": 2, "B": "EGCC-Khuloud", "C": 62, "D": 59, "E": 0.951612903225806, "F": 18, "G": 0.305084745762712, "H": 3, "I": 10, "J": 0.166666666666667, "K": 0.0483870967741935, "L": 1076, "M": 358.666666666667}, {"_row": 67, "A": 3, "B": "EGCC-hananr", "C": 38, "D": 37, "E": 0.973684210526316, "F": 13, "G": 0.351351351351351, "H": 3, "I": 3, "J": 0.230769230769231, "K": 0.0789473684210526, "L": 0, "M": 0}, {"_row": 68, "A": 4, "B": "EGCC-Yousef01", "C": 32, "D": 31, "E": 0.96875, "F": 11, "G": 0.354838709677419, "H": 2, "I": 3, "J": 0.181818181818182, "K": 0.0625, "L": 0, "M": 0}, {"_row": 69, "A": 5, "B": "EGCC-YaraSaeed", "C": 51, "D": 50, "E": 0.980392156862745, "F": 13, "G": 0.26, "H": 2, "I": 0, "J": 0.153846153846154, "K": 0.0392156862745098, "L": 0, "M": 0}, {"_row": 70, "A": 6, "B": "EGCC-AkramAbdelstar", "C": 35, "D": 34, "E": 0.971428571428571, "F": 13, "G": 0.382352941176471, "H": 0, "I": 3, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 71, "A": 7, "B": "EGCC-AbdulrahmanMuhammad", "C": 14, "D": 14, "E": 1, "F": 6, "G": 0.428571428571429, "H": 3, "I": 5, "J": 0.5, "K": 0.214285714285714, "L": 1608, "M": 536}, {"_row": 72, "B": "MEAdult-EGCC01小组", "C": 266, "D": 258, "E": 0.969924812030075, "F": 86, "G": 0.333333333333333, "H": 15, "J": 0.174418604651163, "K": 0.056390977443609, "L": 2684, "M": 178.933333333333}, {"_row": 73, "A": "MEAdult-EGCC02小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 74, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 75, "A": 8, "B": "EGCC-ahmedadelsmea", "C": 69, "D": 68, "E": 0.985507246376812, "F": 14, "G": 0.205882352941176, "H": 3, "I": 0, "J": 0.214285714285714, "K": 0.0434782608695652, "L": 0, "M": 0}, {"_row": 76, "A": 9, "B": "EGCC-momenibrahim", "C": 43, "D": 42, "E": 0.976744186046512, "F": 14, "G": 0.333333333333333, "H": 4, "I": 10, "J": 0.285714285714286, "K": 0.0930232558139535, "L": 2188, "M": 547}, {"_row": 77, "A": 10, "B": "EGCC-Abdelrhmanhesham", "C": 46, "D": 45, "E": 0.978260869565217, "F": 9, "G": 0.2, "H": 4, "I": 10, "J": 0.444444444444444, "K": 0.0869565217391304, "L": 2740, "M": 685}, {"_row": 78, "A": 11, "B": "EGCC-Mustafaadbelazim", "C": 54, "D": 50, "E": 0.925925925925926, "F": 12, "G": 0.24, "H": 4, "J": 0.333333333333333, "K": 0.0740740740740741, "L": 0, "M": 0}, {"_row": 79, "A": 12, "B": "EGCC-emana", "C": 53, "D": 48, "E": 0.905660377358491, "F": 11, "G": 0.229166666666667, "H": 1, "J": 0.0909090909090909, "K": 0.0188679245283019, "L": 0, "M": 0}, {"_row": 80, "A": 13, "B": "EGCC-ahmeds", "C": 23, "D": 22, "E": 0.956521739130435, "F": 7, "G": 0.318181818181818, "H": 3, "J": 0.428571428571429, "K": 0.130434782608696, "L": 804, "M": 268}, {"_row": 81, "A": 14, "B": "EGCC-husseinn", "C": 58, "D": 57, "E": 0.982758620689655, "F": 15, "G": 0.263157894736842, "H": 6, "J": 0.4, "K": 0.103448275862069, "L": 2412, "M": 402}, {"_row": 82, "A": 15, "B": "EGCC-AmiraAhmed", "C": 40, "D": 39, "E": 0.975, "F": 11, "G": 0.282051282051282, "H": 3, "J": 0.272727272727273, "K": 0.075, "L": 0, "M": 0}, {"_row": 83, "A": 16, "B": "EGCC-MostafaIsmail", "C": 20, "D": 20, "E": 1, "F": 5, "G": 0.25, "H": 1, "J": 0.2, "K": 0.05, "L": 0, "M": 0}, {"_row": 84, "A": 17, "B": "EGCC-MohamedAlsalaha", "C": 44, "D": 43, "E": 0.977272727272727, "F": 14, "G": 0.325581395348837, "H": 1, "J": 0.0714285714285714, "K": 0.0227272727272727, "L": 804, "M": 804}, {"_row": 85, "A": 18, "B": "EGCC-AzzaMohamed", "C": 42, "D": 41, "E": 0.976190476190476, "F": 20, "G": 0.48780487804878, "H": 2, "J": 0.1, "K": 0.0476190476190476, "L": 0, "M": 0}, {"_row": 86, "A": 19, "B": "EGCC-Gehad01", "C": 43, "D": 43, "E": 1, "F": 12, "G": 0.27906976744186, "H": 3, "J": 0.25, "K": 0.0697674418604651, "L": 1076, "M": 358.666666666667}, {"_row": 87, "A": 20, "B": "EGCC-AbdelkhalekMahdy", "C": 17, "D": 16, "E": 0.941176470588235, "F": 4, "G": 0.25, "H": 2, "J": 0.5, "K": 0.117647058823529, "L": 1076, "M": 538}, {"_row": 88, "A": 21, "B": "EGCC-SabrinAbdullah", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 89, "A": 22, "B": "EGCC-AhmedOrabi", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 90, "B": "MEAdult-EGCC02小组", "C": 552, "D": 534, "E": 0.967391304347826, "F": 148, "G": 0.277153558052434, "H": 37, "J": 0.25, "K": 0.0670289855072464, "L": 11100, "M": 300}, {"_row": 91, "A": "MEAdult-EGCC03小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 92, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 93, "A": 23, "B": "EGCC-abdallahhassan", "C": 41, "D": 36, "E": 0.878048780487805, "F": 14, "G": 0.388888888888889, "H": 3, "J": 0.214285714285714, "K": 0.0731707317073171, "L": 1380, "M": 460}, {"_row": 94, "A": 24, "B": "EGCC-Maihassan", "C": 52, "D": 49, "E": 0.942307692307692, "F": 12, "G": 0.244897959183673, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 95, "A": 25, "B": "EGCC-sarahabdallah", "C": 67, "D": 63, "E": 0.940298507462687, "F": 21, "G": 0.333333333333333, "H": 2, "J": 0.0952380952380952, "K": 0.0298507462686567, "L": 1360, "M": 680}, {"_row": 96, "A": 26, "B": "EGCC-amira01", "C": 36, "D": 35, "E": 0.972222222222222, "F": 8, "G": 0.228571428571429, "H": 3, "J": 0.375, "K": 0.0833333333333333, "L": 804, "M": 268}, {"_row": 97, "A": 27, "B": "EGCC-mohamede", "C": 46, "D": 46, "E": 1, "F": 17, "G": 0.369565217391304, "H": 3, "J": 0.176470588235294, "K": 0.0652173913043478, "L": 1608, "M": 536}, {"_row": 98, "A": 28, "B": "EGCC-AhmedAbouelsoud", "C": 30, "D": 28, "E": 0.933333333333333, "F": 16, "G": 0.571428571428571, "H": 3, "J": 0.1875, "K": 0.1, "L": 2152, "M": 717.333333333333}, {"_row": 99, "A": 29, "B": "EGCC-AbdulkareemAhmed", "C": 48, "D": 48, "E": 1, "F": 19, "G": 0.395833333333333, "H": 5, "J": 0.263157894736842, "K": 0.104166666666667, "L": 0, "M": 0}, {"_row": 100, "A": 30, "B": "EGCC-HosnySaid", "C": 32, "D": 30, "E": 0.9375, "F": 5, "G": 0.166666666666667, "H": 2, "J": 0.4, "K": 0.0625, "L": 0, "M": 0}, {"_row": 101, "A": 31, "B": "EGCC-DahabMourad", "C": 12, "D": 11, "E": 0.916666666666667, "F": 2, "G": 0.181818181818182, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 102, "A": 32, "B": "EGCC-DinaAbdelghany", "C": 12, "D": 12, "E": 1, "F": 3, "G": 0.25, "H": 2, "J": 0.666666666666667, "K": 0.166666666666667, "L": 556, "M": 278}, {"_row": 103, "A": 33, "B": "EGCC-AlaaAlmughrabi", "C": 35, "D": 35, "E": 1, "F": 7, "G": 0.2, "H": 1, "J": 0.142857142857143, "K": 0.0285714285714286, "L": 0, "M": 0}, {"_row": 104, "A": 34, "B": "EGCC-OmniaOmar", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 105, "A": 35, "B": "EGCC-MahmoudSayed", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 106, "B": "MEAdult-EGCC03小组", "C": 411, "D": 393, "E": 0.956204379562044, "F": 124, "G": 0.315521628498728, "H": 24, "J": 0.193548387096774, "K": 0.0583941605839416, "L": 7860, "M": 327.5}, {"_row": 107, "A": "MEAdult-EGCC04小组", "C": "Leads", "D": "App. ", "E": "Leads➡️Appt%", "F": "Show-up", "G": "Show-up%", "H": "Paid", "J": "Show-up➡️\npaid%", "K": "Leads➡️\npaid%", "L": "MTD Cash\n(USD)", "M": "Unit price\n(USD)"}, {"_row": 108, "C": "注册", "D": "预约", "E": "注册预约率", "F": "出席", "G": "出席率", "H": "付费", "J": "出席付费率", "K": "注册付费率", "L": "付费金额", "M": "客单价"}, {"_row": 109, "A": 36, "B": "EGCC-Mayar02", "C": 30, "D": 30, "E": 1, "F": 52, "G": 1.73333333333333, "H": 2, "J": 0.0384615384615385, "K": 0.0666666666666667, "L": 1076, "M": 538}, {"_row": 110, "A": 37, "B": "EGCC-Amr03", "C": 45, "D": 43, "E": 0.955555555555556, "F": 53, "G": 1.23255813953488, "H": 3, "J": 0.0566037735849057, "K": 0.0666666666666667, "L": 804, "M": 268}, {"_row": 111, "A": 38, "B": "EGCC-Mohamed02", "C": 45, "D": 42, "E": 0.933333333333333, "F": 61, "G": 1.45238095238095, "H": 3, "J": 0.0491803278688525, "K": 0.0666666666666667, "L": 804, "M": 268}, {"_row": 112, "A": 39, "B": "EGCC-OmarSabry", "C": 45, "D": 43, "E": 0.955555555555556, "F": 26, "G": 0.604651162790698, "H": 1, "J": 0.0384615384615385, "K": 0.0222222222222222, "L": 556, "M": 556}, {"_row": 113, "A": 40, "B": "EGCC-Seifsameh", "C": 70, "D": 67, "E": 0.957142857142857, "F": 74, "G": 1.1044776119403, "H": 5, "J": 0.0675675675675676, "K": 0.0714285714285714, "L": 3564, "M": 712.8}, {"_row": 114, "A": 41, "B": "EGCC-AliKhalaf", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 115, "A": 42, "B": "EGCC-KholoudAli", "C": 0, "D": 0, "E": 0, "F": 0, "G": 0, "H": 0, "J": 0, "K": 0, "L": 0, "M": 0}, {"_row": 116, "A": 43, "B": "KSACC-Ali", "C": 48, "D": 44, "E": 0.916666666666667, "F": 81, "G": 1.84090909090909, "H": 4, "J": 0.0493827160493827, "K": 0.0833333333333333, "L": 1112, "M": 278}, {"_row": 117, "B": "MEAdult-EGCC04小组", "C": 283, "D": 269, "E": 0.950530035335689, "F": 347, "G": 1.28996282527881, "H": 18, "J": 0.0518731988472622, "K": 0.0636042402826855, "L": 7916, "M": 439.777777777778}, {"_row": 118, "B": "EG Total", "C": 1512, "D": 1454, "E": 0.961640211640212, "F": 705, "G": 0.484869325997249, "H": 94, "J": 0.133333333333333, "K": 0.0621693121693122, "L": 29560, "M": 314.468085106383}, {"_row": 119, "B": "17th （0 grab done)"}, {"_row": 120, "B": "16th", "C": 3027, "D": 2863, "E": 0.945820944829865, "F": 804, "G": 0.280824310164163, "H": 48, "J": 0.0597014925373134, "K": 0.0158572844400396, "L": 39280, "M": 818.333333333333}, {"_row": 121, "B": "15th", "C": 2917, "D": 2750, "E": 0.942749400068564, "F": 760, "G": 0.276363636363636, "H": 47, "J": 0.0618421052631579, "K": 0.0161124442920809, "L": 38724, "M": 823.914893617021}, {"_row": 122, "B": "13th", "C": 2464, "D": 2320, "E": 0.941558441558442, "F": 614, "G": 0.264655172413793, "H": 41, "J": 0.0667752442996743, "K": 0.0166396103896104, "L": 34644, "M": 844.975609756098}, {"_row": 123, "B": "12th", "C": 2196, "D": 2069, "E": 0.94, "F": 540, "G": 0.26, "H": 38, "J": 0.07, "K": 0.017, "L": 32728, "M": 861}, {"_row": 124}, {"_row": 125}, {"_row": 126}]}, "dashboard": {"nonfunnel": {"total_leads": 8610, "total_appt": 10272, "total_showup": 3506, "total_paid": 540, "total_cash": 469450, "total_basic_target": 1146640, "total_aggressive_target": 12, "total_ref_cash": 37430.57814362706, "total_ref_target": 119705.48, "bm_value": 0.46, "gmv_achievement_basic": 40.94135910137445, "gmv_achievement_aggressive": 3912083.3333333335, "gap_basic": 677190, "gap_aggressive": -469438, "appt_rate": 119.30313588850174, "showup_rate": 34.1316199376947, "paid_rate": 15.40216771249287, "ref_achievement": 31.268892738767732}, "funnel": {"total_leads": 4034, "total_appt": 3857, "total_showup": 1419, "total_paid": 150, "total_cash": 3.3781033538877088, "appt_rate": 95.61229548834903, "showup_rate": 36.79025149079595, "paid_rate": 10.570824524312897}, "team_groups": {"MEAdult-JOCC01小组": {"team_name": "MEAdult-JOCC01小组", "region_prefix": "JOCC", "region_name": "约旦", "cc_count": 8, "cash": 28308, "per_cc_ach": 3538.5, "per_cc_leads": 64.125}, "MEAdult-JOCC02小组": {"team_name": "MEAdult-JOCC02小组", "region_prefix": "JOCC", "region_name": "约旦", "cc_count": 9, "cash": 30653, "per_cc_ach": 3405.8888888888887, "per_cc_leads": 53.22222222222222}, "MEAdult-JOCC03小组": {"team_name": "MEAdult-JOCC03小组", "region_prefix": "JOCC", "region_name": "约旦", "cc_count": 8, "cash": 39816, "per_cc_ach": 4977, "per_cc_leads": 67.75}, "MEAdult-JOCC04小组": {"team_name": "MEAdult-JOCC04小组", "region_prefix": "JOCC", "region_name": "约旦", "cc_count": 6, "cash": 29260, "per_cc_ach": 4876.666666666667, "per_cc_leads": 79.5}, "MEAdult-JOCC05小组": {"team_name": "MEAdult-JOCC05小组", "region_prefix": "JOCC", "region_name": "约旦", "cc_count": 7, "cash": 19336, "per_cc_ach": 2762.285714285714, "per_cc_leads": 73}, "MEAdult-EGCC01小组": {"team_name": "MEAdult-EGCC01小组", "region_prefix": "EGCC", "region_name": "埃及", "cc_count": 7, "cash": 15156, "per_cc_ach": 2165.1428571428573, "per_cc_leads": 38}, "MEAdult-EGCC02小组": {"team_name": "MEAdult-EGCC02小组", "region_prefix": "EGCC", "region_name": "埃及", "cc_count": 15, "cash": 32516, "per_cc_ach": 2167.733333333333, "per_cc_leads": 36.8}, "MEAdult-EGCC03小组": {"team_name": "MEAdult-EGCC03小组", "region_prefix": "EGCC", "region_name": "埃及", "cc_count": 13, "cash": 21964, "per_cc_ach": 1689.5384615384614, "per_cc_leads": 31.615384615384617}, "MEAdult-EGCC04小组": {"team_name": "MEAdult-EGCC04小组", "region_prefix": "EGCC", "region_name": "埃及", "cc_count": 8, "cash": 17716, "per_cc_ach": 2214.5, "per_cc_leads": 35.375}}, "summary_table": {"jo": {"market_target": 375460, "market_cash": 147373, "market_achievement": 39.251318382783786, "ref_target": 63358, "ref_cash": 18712, "ref_achievement": 29.533760535370433}, "eg": {"market_target": 201860, "market_cash": 87352, "market_achievement": 43.27355592985238, "ref_target": 20732, "ref_cash": 4624, "ref_achievement": 22.303685124445302}, "total": {"market_target": 577320, "market_cash": 234725, "market_achievement": 40.65769417307559, "ref_target": 84090, "ref_cash": 23336, "ref_achievement": 27.75121893209656}}}, "top_cc": {"jordan": {"columns": ["A", "B", "C", "D", "E", "F"], "rows": [{"A": "Top CC", "B": null, "C": null, "D": null, "E": null, "F": null, "_row": 1}, {"A": "num", "B": "CC", "C": "Team", "D": "Cash USD", "E": "Cash SAR", "F": "Target Ach.", "_row": 2}, {"A": 1, "B": "JOCC-yaznali", "C": "MEAdult-JOCC03小组", "D": 10024, "E": 37590, "F": 0.959234449760766, "_row": 3}, {"A": 2, "B": "JOCC-musabehabdelaziz", "C": "MEAdult-JOCC03小组", "D": 9568, "E": 35880, "F": 0.97732379979571, "_row": 4}, {"A": 3, "B": "JOCC-HusamNaser", "C": "MEAdult-JOCC01小组", "D": 8744, "E": 32790, "F": 0.638714390065741, "_row": 5}, {"A": 4, "B": "JOCC-DuhaAbu-Ayyad", "C": "MEAdult-JOCC01小组", "D": 7336, "E": 27510, "F": 0.632959447799827, "_row": 6}, {"A": 5, "B": "JOCC-alMarieHadeel", "C": "MEAdult-JOCC04小组", "D": 7608, "E": 28530, "F": 0.643654822335025, "_row": 7}, {"A": 6, "B": "JOCC-faisaladam", "C": "MEAdult-JOCC04小组", "D": 6348, "E": 23805, "F": 0.511111111111111, "_row": 8}, {"A": 7, "B": "JOCC-mustafamakahleh", "C": "MEAdult-JOCC04小组", "D": 5736, "E": 21510, "F": 0.58530612244898, "_row": 9}, {"A": 8, "B": "JOCC-HAMAYDEHSEWAR", "C": "MEAdult-JOCC02小组", "D": 5444, "E": 20415, "F": 0.561237113402062, "_row": 10}, {"A": 10, "B": "JOCC-Yanalqutaishat", "C": "MEAdult-JOCC02小组", "D": 5948, "E": 22305, "F": 0.508810949529512, "_row": 11}, {"A": 11, "B": "JOCC-AWADYALI", "C": "MEAdult-JOCC03小组", "D": 5200, "E": 19500, "F": 0.538860103626943, "_row": 12}]}, "egypt": {"columns": ["K", "L", "M", "N", "O", "P"], "rows": [{"K": "CC", "L": "Team", "M": "Cash USD", "N": "Cash SAR", "O": "Target Ach.", "P": null, "_row": 2}, {"K": "EGCC-Seifsameh", "L": "MEAdult-EGCC04小组", "M": 5716, "N": 21435, "O": 1.07849056603774, "P": null, "_row": 3}, {"K": "EGCC-AbdulkareemAhmed", "L": "MEAdult-EGCC03小组", "M": 5664, "N": 21240, "O": 1.23130434782609, "P": null, "_row": 4}, {"K": "EGCC-husseinn", "L": "MEAdult-EGCC02小组", "M": 4576, "N": 17160, "O": 0.871619047619048, "P": null, "_row": 5}, {"K": "EGCC-Amr03", "L": "MEAdult-EGCC04小组", "M": 3852, "N": 14445, "O": 0.837391304347826, "P": null, "_row": 6}, {"K": "EGCC-hananr", "L": "MEAdult-EGCC01小组", "M": 3836, "N": 14385, "O": 0.730666666666667, "P": null, "_row": 7}, {"K": "EGCC-ahmedadelsmea", "L": "MEAdult-EGCC02小组", "M": 3784, "N": 14190, "O": 0.640270727580372, "P": null, "_row": 8}, {"K": "EGCC-Abdelrhmanhesham", "L": "MEAdult-EGCC02小组", "M": 3544, "N": 13290, "O": 0.675047619047619, "P": null, "_row": 9}, {"K": "EGCC-abdallahhassan", "L": "MEAdult-EGCC03小组", "M": 3316, "N": 12435, "O": 0.561082910321489, "P": null, "_row": 10}, {"K": "EGCC-AhmedAbouelsoud", "L": "MEAdult-EGCC03小组", "M": 3228, "N": 12105, "O": 0.701739130434783, "P": null, "_row": 11}]}}, "payment_identity": {"columns": ["V", "W", "X", "Y", "Z", "AA", "AB"], "rows": [{"_row": 1, "V": null, "W": "大学生", "X": null, "Y": null, "Z": "上班族", "AA": null, "AB": null}, {"_row": 2, "V": null, "W": "注册", "X": "付费", "Y": "注册付费率", "Z": "注册", "AA": "付费", "AB": "注册付费率"}, {"_row": 3, "V": "MEAdult-EGCC01小组", "W": 216, "X": 5, "Y": 0.0231481481481481, "Z": 674, "AA": 17, "AB": 0.0252225519287834}, {"_row": 4, "V": "MEAdult-EGCC02小组", "W": 498, "X": 12, "Y": 0.0240963855421687, "Z": 1488, "AA": 46, "AB": 0.0309139784946237}, {"_row": 5, "V": "MEAdult-EGCC03小组", "W": 357, "X": 6, "Y": 0.0168067226890756, "Z": 1054, "AA": 26, "AB": 0.0246679316888046}, {"_row": 6, "V": "MEAdult-EGCC04小组", "W": 187, "X": 9, "Y": 0.0481283422459893, "Z": 841, "AA": 24, "AB": 0.0285374554102259}, {"_row": 7, "V": "Total EG", "W": 1258, "X": 32, "Y": 0.0254372019077901, "Z": 4057, "AA": 113, "AB": 0.0278530934187824}, {"_row": 8}, {"_row": 9, "V": null, "W": "大学生", "X": null, "Y": null, "Z": "上班族", "AA": null, "AB": null}, {"_row": 10, "V": null, "W": "注册", "X": "付费", "Y": "注册付费率", "Z": "注册", "AA": "付费", "AB": "注册付费率"}, {"_row": 11, "V": "MEAdult-JOCC01小组", "W": 496, "X": 9, "Y": 0.0181451612903226, "Z": 2115, "AA": 77, "AB": 0.0364066193853428}, {"_row": 12, "V": "MEAdult-JOCC02小组", "W": 442, "X": 14, "Y": 0.0316742081447964, "Z": 1307, "AA": 47, "AB": 0.0359602142310635}, {"_row": 13, "V": "MEAdult-JOCC03小组", "W": 516, "X": 10, "Y": 0.0193798449612403, "Z": 1845, "AA": 66, "AB": 0.0357723577235772}, {"_row": 14, "V": "MEAdult-JOCC04小组", "W": 155, "X": 6, "Y": 0.0387096774193548, "Z": 705, "AA": 33, "AB": 0.0468085106382979}, {"_row": 15, "V": "MEAdult-JOCC05小组", "W": 107, "X": 4, "Y": 0.0373831775700935, "Z": 680, "AA": 27, "AB": 0.0397058823529412}, {"_row": 16, "V": "Total JO", "W": 1716, "X": 43, "Y": 0.0250582750582751, "Z": 6652, "AA": 250, "AB": 0.0375826819001804}], "merge_cells": {"W1:Y1": {"start": "W1", "end": "Y1"}, "Z1:AB1": {"start": "Z1", "end": "AB1"}, "W9:Y9": {"start": "W9", "end": "Y9"}, "Z9:AB9": {"start": "Z9", "end": "AB9"}, "V1:V2": {"start": "V1", "end": "V2"}, "V9:V10": {"start": "V9", "end": "V10"}}, "total_rows": 16}};
+
+        // 页面加载后自动显示数据
+        window.addEventListener('DOMContentLoaded', function() {
+            // 隐藏上传区域
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('loading').classList.remove('active');
+
+            // 直接显示数据
+            if (PRELOADED_DATA) {
+                currentData = PRELOADED_DATA;
+                displayData(PRELOADED_DATA);
+            }
+        });
+        </script>
+        <script>
+        // Global data
+        let currentData = null;
+
+        // DOM elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const fileInfo = document.getElementById('fileInfo');
+        const tabs = document.getElementById('tabs');
+
+        // Drag and drop upload
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragging');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragging');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragging');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // Click upload
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+
+                // Switch tab active state
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+
+                // Switch content display
+                document.querySelectorAll('.data-section').forEach(s => s.classList.remove('active'));
+                document.getElementById(tabName + 'Section').classList.add('active');
+            });
+        });
+
+        // Handle file upload
+        async function handleFile(file) {
+            if (!file.name.match(/\.xlsx?$/i)) {
+                showError('Please upload an Excel file (.xlsx)');
+                return;
+            }
+
+            // Show loading state
+            uploadSection.style.display = 'none';
+            loading.classList.add('active');
+            errorMessage.classList.remove('active');
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentData = result;
+                    displayData(result);
+                } else {
+                    showError(result.error || 'Failed to parse file');
+                }
+            } catch (error) {
+                showError('Upload failed: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+
+        // Display data
+        function displayData(data) {
+            // Display file info
+            document.getElementById('fileName').textContent = data.filename;
+            document.getElementById('fileSheets').textContent =
+                `Contains ${data.all_sheets.length} sheets: ${data.all_sheets.join(', ')}`;
+            fileInfo.style.display = 'flex';
+
+            // Show tabs
+            tabs.style.display = 'flex';
+
+            // Render dashboard
+            if (data.dashboard) {
+                // Render summary table
+                if (data.dashboard.summary_table) {
+                    renderSummaryTable(data.dashboard.summary_table);
+                }
+
+                // Render team groups table
+                if (data.dashboard.team_groups) {
+                    renderTeamGroupsTable(data.dashboard.team_groups);
+                }
+
+                document.getElementById('dashboard').classList.add('active');
+            }
+
+            // Render Top CC dashboard
+            if (data.top_cc) {
+                if (data.top_cc.jordan) {
+                    renderTopCcTable('topCcJordan', data.top_cc.jordan);
+                }
+                if (data.top_cc.egypt) {
+                    renderTopCcTable('topCcEgypt', data.top_cc.egypt);
+                }
+            }
+
+            // Render payment identity table
+            if (data.payment_identity) {
+                renderPaymentIdentityTable(data.payment_identity);
+            }
+
+            // Render NonFunnel data
+            if (data.nonfunnel) {
+                document.getElementById('nonfunnelCount').textContent = data.nonfunnel.total_rows;
+                document.getElementById('nonfunnelInfo').textContent =
+                    `${data.nonfunnel.total_rows} rows × ${data.nonfunnel.columns.length} columns`;
+
+                renderTable('nonfunnelTable', data.nonfunnel);
+            } else {
+                document.getElementById('nonfunnelInfo').textContent = 'NonFunnel sheet not found';
+            }
+
+            // Render Funnel data
+            if (data.funnel) {
+                document.getElementById('funnelCount').textContent = data.funnel.total_rows;
+                document.getElementById('funnelInfo').textContent =
+                    `${data.funnel.total_rows} rows × ${data.funnel.columns.length} columns`;
+
+                renderTable('funnelTable', data.funnel);
+            } else {
+                document.getElementById('funnelInfo').textContent = 'Funnel sheet not found';
+            }
+
+            // Show data section
+            document.getElementById('nonfunnelSection').classList.add('active');
+        }
+
+        // Render summary table
+        function renderSummaryTable(summaryData) {
+            const tbody = document.getElementById('summaryTableBody');
+            tbody.innerHTML = '';
+
+            if (!summaryData || !summaryData.total || !summaryData.jo || !summaryData.eg) {
+                return;
+            }
+
+            const total = summaryData.total;
+            const jo = summaryData.jo;
+            const eg = summaryData.eg;
+
+            const rows = [
+                {
+                    label: 'Total',
+                    data: total
+                },
+                {
+                    label: 'Jordan (JO)',
+                    data: jo
+                },
+                {
+                    label: 'Egypt (EG)',
+                    data: eg
+                }
+            ];
+
+            rows.forEach(rowData => {
+                const tr = document.createElement('tr');
+                const data = rowData.data;
+
+                // Region label
+                const tdLabel = document.createElement('td');
+                tdLabel.textContent = rowData.label;
+                tdLabel.style.textAlign = 'left';
+                tdLabel.style.fontWeight = '600';
+                tdLabel.style.backgroundColor = '#f5f5f7';
+                tr.appendChild(tdLabel);
+
+                // BM Total Amount - Market
+                const tdBmMarket = document.createElement('td');
+                tdBmMarket.textContent = formatValue(data.market_target, 'currency');
+                tdBmMarket.style.textAlign = 'center';
+                tdBmMarket.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdBmMarket.style.fontVariantNumeric = 'tabular-nums';
+                tr.appendChild(tdBmMarket);
+
+                // BM Total Amount - Ref
+                const tdBmRef = document.createElement('td');
+                tdBmRef.textContent = formatValue(data.ref_target, 'currency');
+                tdBmRef.style.textAlign = 'center';
+                tdBmRef.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdBmRef.style.fontVariantNumeric = 'tabular-nums';
+                tr.appendChild(tdBmRef);
+
+                // Cash (USD) - Market
+                const tdCashMarket = document.createElement('td');
+                tdCashMarket.textContent = formatValue(data.market_cash, 'currency');
+                tdCashMarket.style.textAlign = 'center';
+                tdCashMarket.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdCashMarket.style.fontVariantNumeric = 'tabular-nums';
+                tr.appendChild(tdCashMarket);
+
+                // Cash (USD) - Ref
+                const tdCashRef = document.createElement('td');
+                tdCashRef.textContent = formatValue(data.ref_cash, 'currency');
+                tdCashRef.style.textAlign = 'center';
+                tdCashRef.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdCashRef.style.fontVariantNumeric = 'tabular-nums';
+                tr.appendChild(tdCashRef);
+
+                // Sales Achievement Rate - Market
+                const tdAchMarket = document.createElement('td');
+                tdAchMarket.textContent = formatValue(data.market_achievement, 'percentage');
+                tdAchMarket.style.textAlign = 'center';
+                tdAchMarket.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdAchMarket.style.fontVariantNumeric = 'tabular-nums';
+                tdAchMarket.style.fontWeight = '600';
+                if (data.market_achievement >= 100) {
+                    tdAchMarket.style.color = '#28a745';
+                } else if (data.market_achievement >= 80) {
+                    tdAchMarket.style.color = '#f5a623';
+                } else {
+                    tdAchMarket.style.color = '#e94b3c';
+                }
+                tr.appendChild(tdAchMarket);
+
+                // Sales Achievement Rate - Ref
+                const tdAchRef = document.createElement('td');
+                tdAchRef.textContent = formatValue(data.ref_achievement, 'percentage');
+                tdAchRef.style.textAlign = 'center';
+                tdAchRef.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdAchRef.style.fontVariantNumeric = 'tabular-nums';
+                tdAchRef.style.fontWeight = '600';
+                if (data.ref_achievement >= 100) {
+                    tdAchRef.style.color = '#28a745';
+                } else if (data.ref_achievement >= 80) {
+                    tdAchRef.style.color = '#f5a623';
+                } else {
+                    tdAchRef.style.color = '#e94b3c';
+                }
+                tr.appendChild(tdAchRef);
+
+                // Remaining to Complete - Market Gap
+                const tdGapMarket = document.createElement('td');
+                tdGapMarket.textContent = formatValue(data.market_target - data.market_cash, 'currency');
+                tdGapMarket.style.textAlign = 'center';
+                tdGapMarket.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdGapMarket.style.fontVariantNumeric = 'tabular-nums';
+                tr.appendChild(tdGapMarket);
+
+                // Remaining to Complete - Ref Gap
+                const tdGapRef = document.createElement('td');
+                tdGapRef.textContent = formatValue(data.ref_target - data.ref_cash, 'currency');
+                tdGapRef.style.textAlign = 'center';
+                tdGapRef.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdGapRef.style.fontVariantNumeric = 'tabular-nums';
+                tr.appendChild(tdGapRef);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Render team groups table
+        function renderTeamGroupsTable(teamGroups) {
+            const tbody = document.getElementById('teamGroupsTableBody');
+            tbody.innerHTML = '';
+
+            if (!teamGroups || Object.keys(teamGroups).length === 0) {
+                return;
+            }
+
+            // Group by region
+            const regionGroups = {};
+            Object.values(teamGroups).forEach(team => {
+                const region = team.region_name;
+                if (!regionGroups[region]) {
+                    regionGroups[region] = [];
+                }
+                regionGroups[region].push(team);
+            });
+
+            // Sort regions (Jordan first)
+            const regionOrder = ['约旦', '埃及'];
+            const sortedRegions = regionOrder.filter(r => regionGroups[r]).concat(
+                Object.keys(regionGroups).filter(r => !regionOrder.includes(r))
+            );
+
+            // Map Chinese region names to English
+            const regionNameMap = {
+                '约旦': 'Jordan',
+                '埃及': 'Egypt'
+            };
+
+            sortedRegions.forEach(region => {
+                const teams = regionGroups[region];
+                const displayRegion = regionNameMap[region] || region;
+
+                let totalCash = 0;
+                let totalCCCount = 0;
+                let totalPerCCAch = 0;
+                let totalPerCCLeads = 0;
+
+                // Add all teams in this region
+                teams.forEach(team => {
+                    const tr = document.createElement('tr');
+
+                    // Region column (empty for team rows)
+                    const tdRegion = document.createElement('td');
+                    tdRegion.textContent = '';
+                    tdRegion.style.textAlign = 'left';
+                    tr.appendChild(tdRegion);
+
+                    // Team name column
+                    const tdTeam = document.createElement('td');
+                    tdTeam.textContent = team.team_name;
+                    tdTeam.style.textAlign = 'left';
+                    tdTeam.style.paddingLeft = '32px';
+                    tr.appendChild(tdTeam);
+
+                    // Cash column
+                    const tdCash = document.createElement('td');
+                    tdCash.textContent = '$' + team.cash.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                    tdCash.style.textAlign = 'center';
+                    tdCash.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                    tdCash.style.fontVariantNumeric = 'tabular-nums';
+                    tr.appendChild(tdCash);
+
+                    // Per CC Ach. column
+                    const tdPerCCAch = document.createElement('td');
+                    tdPerCCAch.textContent = '$' + team.per_cc_ach.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+                    tdPerCCAch.style.textAlign = 'center';
+                    tdPerCCAch.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                    tdPerCCAch.style.fontVariantNumeric = 'tabular-nums';
+                    tr.appendChild(tdPerCCAch);
+
+                    // Market Per CC Leads column
+                    const tdPerCCLeads = document.createElement('td');
+                    tdPerCCLeads.textContent = team.per_cc_leads.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    tdPerCCLeads.style.textAlign = 'center';
+                    tdPerCCLeads.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                    tdPerCCLeads.style.fontVariantNumeric = 'tabular-nums';
+                    tr.appendChild(tdPerCCLeads);
+
+                    tbody.appendChild(tr);
+
+                    // Accumulate summary data
+                    totalCash += team.cash;
+                    totalCCCount += team.cc_count;
+                    totalPerCCAch += team.per_cc_ach * team.cc_count;
+                    totalPerCCLeads += team.per_cc_leads * team.cc_count;
+                });
+
+                // Add regional summary row
+                const summaryTr = document.createElement('tr');
+                summaryTr.style.backgroundColor = '#f5f5f7';
+                summaryTr.style.fontWeight = '600';
+
+                // Region column
+                const tdSummaryRegion = document.createElement('td');
+                tdSummaryRegion.textContent = displayRegion;
+                tdSummaryRegion.style.textAlign = 'left';
+                tdSummaryRegion.style.backgroundColor = '#e8f0fe';
+                tdSummaryRegion.style.fontWeight = '600';
+                summaryTr.appendChild(tdSummaryRegion);
+
+                // Team name column (show summary label)
+                const tdSummaryTeam = document.createElement('td');
+                tdSummaryTeam.textContent = `【${displayRegion} Total】`;
+                tdSummaryTeam.style.textAlign = 'left';
+                tdSummaryTeam.style.paddingLeft = '32px';
+                summaryTr.appendChild(tdSummaryTeam);
+
+                // Cash summary column
+                const tdSummaryCash = document.createElement('td');
+                tdSummaryCash.textContent = '$' + totalCash.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                tdSummaryCash.style.textAlign = 'center';
+                tdSummaryCash.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdSummaryCash.style.fontVariantNumeric = 'tabular-nums';
+                summaryTr.appendChild(tdSummaryCash);
+
+                // Per CC Ach. summary column
+                const tdSummaryPerCCAch = document.createElement('td');
+                const avgPerCCAch = totalCCCount > 0 ? totalPerCCAch / totalCCCount : 0;
+                tdSummaryPerCCAch.textContent = '$' + avgPerCCAch.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+                tdSummaryPerCCAch.style.textAlign = 'center';
+                tdSummaryPerCCAch.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdSummaryPerCCAch.style.fontVariantNumeric = 'tabular-nums';
+                summaryTr.appendChild(tdSummaryPerCCAch);
+
+                // Market Per CC Leads summary column
+                const tdSummaryPerCCLeads = document.createElement('td');
+                const avgPerCCLeads = totalCCCount > 0 ? totalPerCCLeads / totalCCCount : 0;
+                tdSummaryPerCCLeads.textContent = avgPerCCLeads.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                tdSummaryPerCCLeads.style.textAlign = 'center';
+                tdSummaryPerCCLeads.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+                tdSummaryPerCCLeads.style.fontVariantNumeric = 'tabular-nums';
+                summaryTr.appendChild(tdSummaryPerCCLeads);
+
+                tbody.appendChild(summaryTr);
+
+                // Add space separator
+                const spaceTr = document.createElement('tr');
+                spaceTr.style.height = '8px';
+                spaceTr.innerHTML = '<td colspan="5"></td>';
+                tbody.appendChild(spaceTr);
+            });
+        }
+
+        // Format value
+        function formatValue(value, format) {
+            if (value === undefined || value === null) {
+                return '-';
+            }
+
+            if (format === 'currency') {
+                return '$' + value.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+            } else if (format === 'percentage') {
+                return value.toFixed(2) + '%';
+            } else {
+                return value.toString();
+            }
+        }
+
+        function getAchievementClass(rate) {
+            if (rate >= 100) return 'high';
+            if (rate >= 50) return 'medium';
+            return 'low';
+        }
+
+        // Render table (with collapsible rows and dual headers)
+        function renderTable(tableId, sheetData) {
+            const table = document.getElementById(tableId);
+            const thead = table.querySelector('thead');
+            const tbody = table.querySelector('tbody');
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            const columns = sheetData.columns;
+
+            // Extract row 2 and row 3 as headers
+            const row2 = sheetData.rows.find(r => r._row === 2);
+            const row3 = sheetData.rows.find(r => r._row === 3);
+
+            // Create dual row header
+            // First header row (row 2 data)
+            const headerRow1 = document.createElement('tr');
+            const thToggle1 = document.createElement('th');
+            thToggle1.style.width = '30px';
+            thToggle1.rowSpan = 2;
+            headerRow1.appendChild(thToggle1);
+
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = row2 ? (row2[col] || '') : col;
+                headerRow1.appendChild(th);
+            });
+            thead.appendChild(headerRow1);
+
+            // Second header row (row 3 data)
+            const headerRow2 = document.createElement('tr');
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = row3 ? (row3[col] || '') : '';
+                th.style.fontSize = '11px';
+                th.style.color = '#5f6368';
+                headerRow2.appendChild(th);
+            });
+            thead.appendChild(headerRow2);
+
+            // Filter data rows: only keep rows with _row > 3
+            const dataRows = sheetData.rows.filter(r => r._row && r._row > 3);
+
+            // Identify row types and build hierarchy
+            let currentCountry = null;
+            let currentTeam = null;
+            let countryCounter = 0;
+            let teamCounter = 0;
+
+            dataRows.forEach((row, rowIndex) => {
+                const colA = row['A'];
+                const colB = row['B'];
+                let rowType = 'cc'; // Default is CC individual row
+                let rowId = `row-${rowIndex}`;
+                let parentId = null;
+
+                // Identify row type
+                if (colB === 'JO Total' || colB === 'EG Total') {
+                    // Country summary row
+                    rowType = 'country';
+                    currentCountry = `country-${countryCounter++}`;
+                    rowId = currentCountry;
+                    currentTeam = null;
+                } else if (typeof colB === 'string' && colB.includes('小组')) {
+                    // Team summary row
+                    rowType = 'team';
+                    currentTeam = `team-${teamCounter++}`;
+                    rowId = currentTeam;
+                    parentId = currentCountry;
+                } else if (typeof colA === 'number' && colA > 0) {
+                    // CC individual row
+                    rowType = 'cc';
+                    parentId = currentTeam;
+                }
+
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-level', rowType);
+                tr.setAttribute('data-id', rowId);
+                if (parentId) {
+                    tr.setAttribute('data-parent', parentId);
+                }
+
+                // Add style classes
+                if (rowType === 'country') {
+                    tr.classList.add('country-row');
+                } else if (rowType === 'team') {
+                    tr.classList.add('team-row');
+                } else if (rowType === 'cc') {
+                    tr.classList.add('cc-row');
+                    // CC individual rows are hidden by default
+                    tr.style.display = 'none';
+                }
+
+                // First column: collapse button
+                const tdToggle = document.createElement('td');
+                if (rowType === 'country' || rowType === 'team') {
+                    const toggle = document.createElement('span');
+                    toggle.className = 'collapse-toggle';
+                    if (rowType === 'country') {
+                        toggle.textContent = '▼'; // Country defaults to expanded
+                        toggle.classList.add('expanded');
+                    } else {
+                        toggle.textContent = '▶'; // Team defaults to collapsed
+                    }
+                    toggle.onclick = function() {
+                        toggleChildren(rowId, toggle);
+                    };
+                    tdToggle.appendChild(toggle);
+                }
+                tr.appendChild(tdToggle);
+
+                // Data columns
+                columns.forEach((col, colIndex) => {
+                    const td = document.createElement('td');
+                    const value = row[col];
+
+                    // Add indent and markers to column B
+                    if (col === 'B' && rowType !== 'country') {
+                        if (rowType === 'team') {
+                            td.textContent = '└─ ' + (value || '');
+                        } else if (rowType === 'cc') {
+                            td.textContent = '  ├─ ' + (value || '');
+                        }
+                    } else {
+                        if (value === undefined || value === null) {
+                            td.textContent = '';
+                        } else if (typeof value === 'string' && value.startsWith('#')) {
+                            td.textContent = value;
+                            td.classList.add('cell-error');
+                        } else if (typeof value === 'number') {
+                            if (Number.isInteger(value)) {
+                                td.textContent = value.toLocaleString();
+                                td.classList.add('num-int');
+                            } else {
+                                if (value >= 0 && value <= 2) {
+                                    // Percentage format: convert decimal to percentage
+                                    td.textContent = (value * 100).toFixed(2) + '%';
+                                    td.classList.add('num-percent');
+                                } else {
+                                    td.textContent = value.toLocaleString(undefined, {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2
+                                    });
+                                    td.classList.add('num-float');
+                                }
+                            }
+                        } else {
+                            td.textContent = value;
+                        }
+                    }
+
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Toggle child rows show/hide
+        function toggleChildren(parentId, toggleElement) {
+            const childRows = document.querySelectorAll(`[data-parent="${parentId}"]`);
+            const isExpanded = toggleElement.classList.contains('expanded');
+
+            childRows.forEach(row => {
+                if (isExpanded) {
+                    // Collapse
+                    row.style.display = 'none';
+                    // If child also has expanded children, recursively collapse
+                    const childToggle = row.querySelector('.collapse-toggle');
+                    if (childToggle && childToggle.classList.contains('expanded')) {
+                        const childId = row.getAttribute('data-id');
+                        toggleChildren(childId, childToggle);
+                        childToggle.classList.remove('expanded');
+                        childToggle.textContent = '▶';
+                    }
+                } else {
+                    // Expand (only direct children)
+                    row.style.display = '';
+                }
+            });
+
+            // Toggle button state
+            if (isExpanded) {
+                toggleElement.classList.remove('expanded');
+                toggleElement.textContent = '▶';
+            } else {
+                toggleElement.classList.add('expanded');
+                toggleElement.textContent = '▼';
+            }
+        }
+
+        // Render Top CC table
+        function renderTopCcTable(tablePrefix, regionData) {
+            const thead = document.getElementById(tablePrefix + 'Head');
+            const tbody = document.getElementById(tablePrefix + 'Body');
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (!regionData || !regionData.rows || regionData.rows.length === 0) {
+                return;
+            }
+
+            const columns = regionData.columns;
+
+            // Use first row as header (assuming first row is column names)
+            const headerRow = document.createElement('tr');
+            const firstRow = regionData.rows[0];
+
+            // Add ranking column
+            const thNum = document.createElement('th');
+            thNum.textContent = 'Rank';
+            thNum.style.textAlign = 'center';
+            headerRow.appendChild(thNum);
+
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = firstRow[col] || col;
+                th.style.textAlign = 'center';
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+
+            // Render data rows (skip first row header)
+            regionData.rows.slice(1).forEach((row, index) => {
+                const tr = document.createElement('tr');
+
+                // Add ranking number
+                const tdNum = document.createElement('td');
+                tdNum.textContent = index + 1;
+                tdNum.style.textAlign = 'center';
+                tdNum.style.fontWeight = '600';
+                tdNum.style.color = '#1a73e8';
+                tr.appendChild(tdNum);
+
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    const value = row[col];
+
+                    if (value === undefined || value === null) {
+                        td.textContent = '';
+                    } else if (typeof value === 'number') {
+                        if (Number.isInteger(value)) {
+                            td.textContent = value.toLocaleString();
+                            td.classList.add('num-int');
+                        } else {
+                            td.textContent = value.toLocaleString(undefined, {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+                            td.classList.add('num-float');
+                        }
+                    } else {
+                        td.textContent = value;
+                    }
+
+                    td.style.textAlign = 'center';
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Render payment identity table
+        function renderPaymentIdentityTable(data) {
+            const thead = document.getElementById('paymentIdentityHead');
+            const tbody = document.getElementById('paymentIdentityBody');
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (!data || !data.rows || data.rows.length === 0) {
+                return;
+            }
+
+            const columns = data.columns;
+            const mergeCells = data.merge_cells || {};
+
+            // Parse merge cell information and build mapping
+            const mergeMap = {};
+            const skipCells = new Set();
+
+            Object.keys(mergeCells).forEach(ref => {
+                const merge = mergeCells[ref];
+                const start = merge.start;
+                const end = merge.end;
+
+                const startMatch = start.match(/([A-Z]+)(\d+)/);
+                const endMatch = end.match(/([A-Z]+)(\d+)/);
+
+                if (!startMatch || !endMatch) return;
+
+                const startCol = startMatch[1];
+                const startRow = parseInt(startMatch[2]);
+                const endCol = endMatch[1];
+                const endRow = parseInt(endMatch[2]);
+
+                const colStart = columns.indexOf(startCol);
+                const colEnd = columns.indexOf(endCol);
+                const colspan = colEnd - colStart + 1;
+                const rowspan = endRow - startRow + 1;
+
+                mergeMap[start] = {colspan, rowspan};
+
+                // Mark covered cells
+                for (let r = startRow; r <= endRow; r++) {
+                    for (let c = colStart; c <= colEnd; c++) {
+                        const cellRef = columns[c] + r;
+                        if (cellRef !== start) {
+                            skipCells.add(cellRef);
+                        }
+                    }
+                }
+            });
+
+            // Header rows: rows 1-2 go to thead, rows 9-10 stay in tbody but use header style
+            const theadRows = [1, 2];
+            const tbodyHeaderRows = [9, 10];
+
+            // Render all rows
+            data.rows.forEach((row, rowIndex) => {
+                const tr = document.createElement('tr');
+                const rowNum = row._row;
+                const isTheadRow = theadRows.includes(rowNum);
+                const isTbodyHeaderRow = tbodyHeaderRows.includes(rowNum);
+
+                columns.forEach((col, colIndex) => {
+                    const cellRef = col + rowNum;
+
+                    // If covered by merge, skip
+                    if (skipCells.has(cellRef)) {
+                        return;
+                    }
+
+                    const td = document.createElement('td');
+                    const value = row[col];
+
+                    // Check if this is the start of a merged cell
+                    if (mergeMap[cellRef]) {
+                        td.colSpan = mergeMap[cellRef].colspan;
+                        td.rowSpan = mergeMap[cellRef].rowspan;
+                    }
+
+                    // Render value
+                    if (value === undefined || value === null || value === '') {
+                        td.textContent = '';
+                    } else if (typeof value === 'number') {
+                        if (Number.isInteger(value)) {
+                            td.textContent = value.toLocaleString();
+                            td.classList.add('num-int');
+                        } else {
+                            // Check if it's a percentage
+                            if (value >= 0 && value <= 1) {
+                                td.textContent = (value * 100).toFixed(2) + '%';
+                                td.classList.add('num-percent');
+                                td.style.color = '#137333';
+                                td.style.fontWeight = '600';
+                            } else {
+                                td.textContent = value.toLocaleString(undefined, {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                });
+                                td.classList.add('num-float');
+                            }
+                        }
+                    } else {
+                        td.textContent = value;
+                    }
+
+                    // Style settings
+                    td.style.textAlign = 'center';
+                    td.style.padding = '11px 12px';
+                    td.style.border = '1px solid #e0e0e0';
+
+                    // thead header style (rows 1-2)
+                    if (isTheadRow) {
+                        td.style.fontWeight = '600';
+
+                        if (rowNum === 1) {
+                            td.style.backgroundColor = '#f5f5f7';
+                            td.style.color = '#1d1d1f';
+                            td.style.fontSize = '14px';
+                        } else if (rowNum === 2) {
+                            td.style.backgroundColor = '#f5f5f7';
+                            td.style.color = '#86868b';
+                            td.style.fontSize = '12px';
+                        }
+                    }
+                    // tbody header style (rows 9-10)
+                    else if (isTbodyHeaderRow) {
+                        td.style.fontWeight = '600';
+
+                        if (rowNum === 9) {
+                            td.style.backgroundColor = '#f5f5f7';
+                            td.style.color = '#1d1d1f';
+                            td.style.fontSize = '14px';
+                        } else if (rowNum === 10) {
+                            td.style.backgroundColor = '#f5f5f7';
+                            td.style.color = '#86868b';
+                            td.style.fontSize = '12px';
+                        }
+                    }
+                    // Normal data rows
+                    else {
+                        // Data row zebra stripes
+                        // Rows 3-8 are first data group, rows 11-16 are second data group
+                        let dataIndex;
+                        if (rowNum >= 3 && rowNum <= 8) {
+                            dataIndex = rowNum - 3;
+                        } else if (rowNum >= 11 && rowNum <= 16) {
+                            dataIndex = rowNum - 11;
+                        }
+
+                        if (dataIndex !== undefined && dataIndex % 2 === 0) {
+                            td.style.backgroundColor = '#fafafa';
+                        }
+                    }
+
+                    tr.appendChild(td);
+                });
+
+                // Only rows 1-2 go to thead, all others go to tbody
+                if (isTheadRow) {
+                    thead.appendChild(tr);
+                } else {
+                    tbody.appendChild(tr);
+                }
+            });
+        }
+
+        // Show error
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('active');
+            uploadSection.style.display = 'block';
+        }
+
+        // Reset upload
+        function resetUpload() {
+            currentData = null;
+            fileInput.value = '';
+            uploadSection.style.display = 'block';
+            fileInfo.style.display = 'none';
+            tabs.style.display = 'none';
+            document.getElementById('dashboard').classList.remove('active');
+            document.getElementById('nonfunnelSection').classList.remove('active');
+            document.getElementById('funnelSection').classList.remove('active');
+            document.getElementById('nonfunnelTable').querySelector('thead').innerHTML = '';
+            document.getElementById('nonfunnelTable').querySelector('tbody').innerHTML = '';
+            document.getElementById('funnelTable').querySelector('thead').innerHTML = '';
+            document.getElementById('funnelTable').querySelector('tbody').innerHTML = '';
+            errorMessage.classList.remove('active');
+        }
+
+        // Export share page
+        async function exportShare() {
+            if (!currentData) {
+                alert('Please upload and load data first');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            loading.classList.add('active');
+
+            try {
+                const response = await fetch('/export-share', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(currentData)
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'share.html';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+
+                    alert('✅ Share page exported successfully!\n\nPlease upload share.html to GitHub Pages or Vercel, then click "Send to Feishu"');
+                } else {
+                    throw new Error('Export failed');
+                }
+            } catch (error) {
+                alert('❌ Export failed: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+
+        // Show Feishu dialog
+        function showFeishuDialog() {
+            if (!currentData) {
+                alert('Please upload and load data first');
+                return;
+            }
+
+            const dialog = document.getElementById('feishuDialog');
+            dialog.style.display = 'flex';
+        }
+
+        // Close Feishu dialog
+        function closeFeishuDialog() {
+            const dialog = document.getElementById('feishuDialog');
+            dialog.style.display = 'none';
+            document.getElementById('shareUrlInput').value = '';
+        }
+
+        // Send to Feishu
+        async function sendToFeishu() {
+            const shareUrl = document.getElementById('shareUrlInput').value.trim();
+
+            if (!shareUrl) {
+                alert('Please enter share link');
+                return;
+            }
+
+            if (!shareUrl.startsWith('http://') && !shareUrl.startsWith('https://')) {
+                alert('Please enter a valid URL (starting with http:// or https://)');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            loading.classList.add('active');
+            closeFeishuDialog();
+
+            try {
+                const response = await fetch('/send-to-feishu', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        share_url: shareUrl,
+                        dashboard: currentData.dashboard
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('✅ Successfully sent to Feishu group!');
+                } else {
+                    alert('❌ Send failed: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Send failed: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+    </script>
+
+    <!-- Feishu Send Dialog -->
+    <div id="feishuDialog" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+        <div style="background: white; border-radius: 12px; padding: 30px; max-width: 500px; width: 90%; box-shadow: 0 4px 20px rgba(0,0,0,0.2);">
+            <h3 style="margin: 0 0 20px 0; font-size: 20px; color: #202124;">📤 Send to Feishu Group</h3>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 8px; font-size: 14px; color: #5f6368; font-weight: 500;">
+                    Please enter the share page URL:
+                </label>
+                <input
+                    type="text"
+                    id="shareUrlInput"
+                    placeholder="https://your-username.github.io/share.html"
+                    style="width: 100%; padding: 12px; border: 1px solid #dadce0; border-radius: 4px; font-size: 14px; box-sizing: border-box;"
+                >
+            </div>
+
+            <div style="margin-top: 10px; padding: 12px; background: #f8f9fa; border-radius: 4px; font-size: 13px; color: #5f6368;">
+                <strong>💡 Tips:</strong>
+                <ol style="margin: 8px 0 0 0; padding-left: 20px;">
+                    <li>First click "Export Share Page" to download share.html</li>
+                    <li>Upload share.html to GitHub Pages or Vercel</li>
+                    <li>Paste the obtained URL in the input box above</li>
+                </ol>
+            </div>
+
+            <div style="margin-top: 25px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button onclick="closeFeishuDialog()" style="padding: 10px 20px; border: 1px solid #dadce0; background: white; border-radius: 4px; cursor: pointer; font-size: 14px;">
+                    Cancel
+                </button>
+                <button onclick="sendToFeishu()" style="padding: 10px 20px; border: none; background: #1a73e8; color: white; border-radius: 4px; cursor: pointer; font-size: 14px;">
+                    Send to Feishu
+                </button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
